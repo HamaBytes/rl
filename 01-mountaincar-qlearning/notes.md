@@ -1,1 +1,0 @@
-# MountainCar Q-learning notes
