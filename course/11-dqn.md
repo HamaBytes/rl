@@ -126,6 +126,14 @@ def train_step(batch_size=64, gamma=0.99):
 
 ---
 
+## 6. From your MountainCar project
+
+- A tuned DQN for MountainCar-v0 exists in rl-baselines3-zoo (`hyperparams/dqn.yml`): 120k timesteps, learning rate 4e-3, γ = 0.98, a 256 × 256 network, exploration down to ε = 0.07 (checked 13 Dec 2026). Use it as a reference if you compare DQN with your tabular agent ([09e](09e-related-implementations.md)).
+- One coursework repository reports DQN at −96.7 ± 7.6 vs tabular Q-learning at −123.0 ± 16.4 on its own protocol (one training run, ± over evaluation episodes). Treat it as an indication, not a benchmark.
+- Sparse reward hurts DQN too: before the first success, every target is "−1 + γ·(similar values)".
+
+---
+
 ## Answers
 
 1. Replay breaks correlation and reuses data; the target network keeps y stable for many steps.

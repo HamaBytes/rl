@@ -5,7 +5,8 @@ Reinforcement learning study lab: course notes, notebooks, and small projects.
 ## Layout
 
 ```
-course/        Course notes (00-15), exam question bank, archive of older drafts
+course/        RL course: chapters 00-15 (09a-09g = MountainCar project pages), README.md (map + project hub), ROADMAP.md
+archive/course/ earlier versions of the course
 notebooks/     Jupyter notebooks and the media they produce
                - Qlearning_frozenLake.ipynb     Q-learning on FrozenLake
                - First_Visit_Monte_Carlo.ipynb  First-visit Monte Carlo (chess)

@@ -128,6 +128,16 @@ def mc_control_first_visit(env, n_episodes, gamma=0.99, eps_start=1.0,
 
 ---
 
+## 6. Your MountainCar project
+
+Monte Carlo is a poor fit here, and you can say why in the report:
+
+- Early in training almost every episode is cut at 200 steps with return −200: all returns are identical, so MC learns nothing until a success happens.
+- The time limit makes MC returns depend on how much time was left, not only on the state.
+- TD (04, 05) propagates information one step at a time from the first success backwards ([05 §1.2](05-td-control.md)).
+
+---
+
 ## Answers
 
 - **E1:** returns at the visits to s0: t=0 → 1, t=2 → 1. First-visit 1, every-visit (1+1)/2 = 1. Equal because both visits happen to have the same return; with the rewards of section 2 they differ.

@@ -109,6 +109,13 @@ def choose(obs, eps, rng):
 
 ---
 
+## 6. From your MountainCar project
+
+- Your improvement B (tile coding) is already **linear function approximation**: you did the first step of this module in the project ([08 §1.5](08-discretization-tile-coding.md)).
+- Sutton & Barto chapter 10 also studies n-step semi-gradient Sarsa on Mountain Car; a natural follow-up is n-step Q-learning on your harness ([09g #3](09g-future-path.md)). Check the exact figure numbers in the book before quoting.
+
+---
+
 ## Answers
 
 - **E4:** an 84×84 grayscale image has 256^7056 possible values; you'll never see the same one twice, so a table can't generalize. You need a function that maps similar images to similar values.

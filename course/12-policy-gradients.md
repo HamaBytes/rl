@@ -116,6 +116,12 @@ def returns_to_go(rewards, gamma=0.99):
 
 ---
 
+## 6. From your MountainCar project
+
+Policy gradients on MountainCar-v0 suffer from the same sparse reward: before any success all trajectories score −200, so the gradient estimate carries no signal about which actions help. Potential-based shaping ([09d](09d-reward-shaping.md)) is one way to give it a signal without changing the optimal policy. Continuous actions (the motor-like version) are in MountainCarContinuous-v0; read its reward definition in the Gymnasium docs before using it.
+
+---
+
 ## Answers
 
 1. E[∇log π(a|s) · b(s)] = b(s) · Σ_a ∇π(a|s) = b(s) · ∇ Σ_a π(a|s) = b(s) · ∇1 = 0.

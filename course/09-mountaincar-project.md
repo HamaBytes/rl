@@ -6,6 +6,8 @@
 
 **Professor's rule:** complete the analysis of 3 hypotheses first. Only then add anything else.
 
+**Project documents (added 13 Dec 2026):** [09a paper analysis and strategy](09a-paper-analysis-and-strategy.md) · [09b theory for the project](09b-theory-for-the-project.md) · [09c architecture, roadmap, evaluation plan](09c-architecture-roadmap-evaluation.md). **Your choice on 13 Dec:** after the baseline and hypotheses, two improvements: A, potential-based reward shaping; B, tile coding.
+
 ---
 
 ## 1. Concepts
@@ -19,9 +21,10 @@
 | 3. Q-learning | `q_learning.py` | learning curve rises above −200 |
 | 4. Reproduce Table II | same file, 5 configs | your numbers vs the paper, side by side |
 | 5. Hypotheses H1-H3 | same file, one knob at a time | each accepted or rejected with evidence |
-| 6 (optional, after Table II) | H4: tile coding, or LightGBM Fitted Q-Iteration | only if 1-5 are done (~20 Dec) |
+| 6. Improvement A | reward shaping module | shaped runs vs baseline at equal budget, evaluated on the original reward |
+| 7. Improvement B | tile-coding representation | tile coding vs grid at equal budget and equal α tuning |
 
-Keep everything in **one** `q_learning.py` with the knobs as arguments, so every experiment uses the same code.
+Missions 4-7 use one shared agent with swappable parts (representation, shaping), so every experiment uses the same update code. The module layout is in [09c part I](09c-architecture-roadmap-evaluation.md). LightGBM Fitted Q-Iteration is dropped: it changes the algorithm, not one knob (self-check 6).
 
 ### 1.2 Where your setup breaks the convergence conditions (05, section 1.6)
 
@@ -30,21 +33,24 @@ Be honest about this in the report: this table alone is a strong *Discussion / L
 | Condition | In your project | Consequence |
 |---|---|---|
 | 1. all pairs visited | some cells are unreachable (e.g. high speed at the far left), and ε decays toward ~0 | those Q-values never update. Fine if irrelevant, but they show up in a policy heatmap |
-| 2. Robbins-Monro | the paper probably uses a constant α *(check)* | no strict convergence; Q keeps fluctuating, curves stay noisy |
+| 2. Robbins-Monro | the paper says α should decrease with a "decay factor" (§IV.B) but gives no formula; with a constant α the condition fails | no strict convergence; Q keeps fluctuating, curves stay noisy. A per-visit α = 1/(1 + n)^ω would satisfy it (05, 1.6) |
 | 3. Markov finite MDP | discretized cells are **not** Markov (08) | the guarantee doesn't apply at all: Q-learning on bins is a heuristic that usually works, not a proven method |
 
 ### 1.3 Why Q-learning and not SARSA (your professor may ask)
 
-Q-learning is off-policy: it learns the greedy policy you'll evaluate, while exploring. SARSA would learn the value of the exploring policy (05, section 1.4). In MountainCar there's no "cliff", so the safety advantage of SARSA doesn't matter much. That's a reason, but it's also a possible extra comparison, not a core one.
+Q-learning is off-policy: it learns the greedy policy you'll evaluate, while exploring. SARSA would learn the value of the exploring policy (05, section 1.4). In MountainCar there's no "cliff", so the safety advantage of SARSA doesn't matter much. With ε = 0.01 the two make almost the same updates (05, section 1.7), so a SARSA run is an optional check of the paper's Table III, not an improvement.
 
 ### 1.4 Natural hypotheses from the theory
 
 | Hypothesis | Knob | Theory it comes from |
 |---|---|---|
+| H0 (budget) | α × number of episodes: α = 0.05 wins early, α = 0.008 catches up later | 04 1.5; your own 20k-episode runs |
 | H1 | number of bins | 08, section 1.3 (sweet spot) |
-| H2 | α and/or ε schedule | 04 1.5, 05 1.6 (exploration, step size) |
-| H3 | γ | 01 E6 (small γ can't tell fast from slow) |
-| H4 (optional) | tile coding vs single grid | 08, section 1.4 |
+| H2 | γ (0.55 never reaches the goal) | 01 E6, 04 1.8 |
+| H-A (improvement A) | potential-based reward shaping, energy potential | [09b §7](09b-theory-for-the-project.md) |
+| H-B (improvement B) | tile coding vs single grid | 08, sections 1.4-1.5 |
+
+H0-H2 are the professor's "3 hypotheses". The exact wording, experiments (E0-E7) and rejection criteria are in [09c §8-9](09c-architecture-roadmap-evaluation.md). Write them in `notes.md` before running anything.
 
 ---
 
@@ -112,7 +118,7 @@ Anything the paper doesn't state is a **gap**. List the gaps: they're choices yo
 
 **E4. Write H1, H2, H3** in the format of section 2, with a rejection criterion each.
 
-**E5. Define "solved".** Is "−108" a single episode, or an average over the last 100? Training or greedy evaluation? Find it in the paper. If you compare different quantities, your reproduction is invalid.
+**E5. Define "solved".** Is "−108" a single episode, or an average over the last 100? Training or greedy evaluation? The paper doesn't say. Gym's own definition is an average of −110 over 100 consecutive episodes (06, section 1.6). State your definition; if you compare different quantities, your reproduction is invalid.
 
 **E6. Learning curve sanity check.** Random gives a flat −200. Yours should start at −200 and, after hundreds to thousands of episodes, rise (toward roughly −150, then higher). Don't expect −108 on the first run.
 
@@ -126,6 +132,8 @@ Anything the paper doesn't state is a **gap**. List the gaps: they're choices yo
 4. Why is optimistic initialization free exploration here?
 5. What is aliasing, and which hypothesis tests it?
 6. Why would tile coding be a fair H4 and LightGBM a less direct one?
+7. Why does potential-based shaping not change the optimal policy, and why must a shaped agent be evaluated on the original reward?
+8. Which experiment would show that the paper's α = 0.008 result depends on its episode budget?
 
 ---
 
@@ -137,5 +145,7 @@ Anything the paper doesn't state is a **gap**. List the gaps: they're choices yo
 - **Self-check 4:** all true values are negative, so zeros make every untried action look better than tried ones.
 - **Self-check 5:** different real states sharing one cell; H1 (number of bins).
 - **Self-check 6:** tile coding keeps the same algorithm and changes only the state representation, so it isolates one knob. LightGBM Fitted Q-Iteration changes the algorithm itself (batch, supervised regression), so it's a different method, not a variant.
+- **Self-check 7:** the extra terms γΦ(s') − Φ(s) telescope over an episode, so every policy's return shifts by an amount that doesn't depend on the policy (Ng, Harada and Russell, 1999). The shaped reward is a learning aid; the task is still "reach the flag in as few −1 steps as possible".
+- **Self-check 8:** H0: α = 0.008 and α = 0.05 at 50k vs 200k episodes, several seeds.
 
-**Next:** Part 3, after the exams: [10 — Beyond tables](10-beyond-tables.md).
+**Next:** [09a — Paper analysis and strategy](09a-paper-analysis-and-strategy.md) · [project hub](README.md#mountaincar-project-hub) · after the exams: [10 — Beyond tables](10-beyond-tables.md).

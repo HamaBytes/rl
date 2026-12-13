@@ -123,6 +123,14 @@ Check the attribute names on your version first (`vars(gym.make("Pendulum-v1").u
 
 ---
 
+## 6. From your MountainCar project
+
+- **Embedded:** your final 12 × 12 greedy policy is 144 action codes, 144 bytes. It fits on any microcontroller (ESP32, STM32) as a lookup table: a first RL-on-MCU demo with no neural network.
+- **Physical mountain car (idea, feasibility unverified):** a motorized cart on a U-shaped track with an encoder, running that table. The friction and motor limits that the simulator ignores are exactly the reality gap of section 1.1.
+- **ROS 2:** Jazzy (LTS, end of life May 2029) and Lyrical (LTS, May 2031) are the current long-term releases (endoflife.date, checked 13 Dec 2026). Wrap a robot as a Gymnasium environment; details in [09c part IV](09c-architecture-roadmap-evaluation.md) and [09g](09g-future-path.md).
+
+---
+
 ## Answers
 
 1. Friction, masses and inertias, motor dynamics and delays, sensor noise, contact models, visual appearance.
