@@ -50,6 +50,17 @@ This is a reference page: no code or worked example.
 
 ---
 
+## MountainCar (your project, likely oral questions)
+
+M1. Why is the reward signal in MountainCar called sparse, and what does that imply for learning?
+M2. With γ = 0.99, between which values must every correct Q-value lie?
+M3. Give the bin-index formula and its edge case.
+M4. Why does the target keep the bootstrap term on `truncated`?
+M5. State the potential-based shaping theorem.
+M6. What does tile coding with 1 tiling reduce to?
+M7. Why is return the same metric as episode length here?
+
+
 ## Answers (with the module to reread)
 
 1-6. See [01](01-mdp-bellman.md), section 1, and the docx table.
@@ -76,5 +87,8 @@ This is a reference page: no code or worked example.
 28. 0,48. ([01](01-mdp-bellman.md) E3)
 29. SARSA −0,2 ; Q-learning 0,15. ([05](05-td-control.md) worked example)
 30. ≈ 0,044 ; ≈ 0,014. ([06](06-evaluation.md) worked example)
+
+**MountainCar answers:** M1: −1 everywhere until the flag, so no direction before the first success; learning relies on exploration ([09b §1](09b-theory-for-the-project.md)). M2: [−100, 0] ([04 §1.8](04-q-learning.md)). M3: floor((x − low)/(high − low) × N), clipped to N − 1 ([08](08-discretization-tile-coding.md)). M4: the time limit is not part of the task; the state still has a future (04 §1.4). M5: r + γΦ(s') − Φ(s) leaves the optimal policy unchanged ([09d](09d-reward-shaping.md)). M6: the plain grid (08 §1.5). M7: every step is −1, so return = −steps ([06 §1.6](06-evaluation.md)).
+
 
 **Next:** Part 2, [08 — Discretization and tile coding](08-discretization-tile-coding.md), or Part 3 after the exams: [10 — Beyond tables](10-beyond-tables.md).

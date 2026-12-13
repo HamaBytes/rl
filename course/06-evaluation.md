@@ -2,7 +2,7 @@
 
 > **Goal:** turn "my code runs" into "I can prove my agent learned", with numbers that survive a professor's questions.
 > **You need:** 04, 05. **Time:** about 2.5 h. **Class:** docx part 3.
-> **Reading (later):** Henderson et al., 2018, *Deep Reinforcement Learning that Matters*.
+> **Reading (later):** Henderson et al., 2018, *Deep Reinforcement Learning that Matters*; Agarwal et al., 2021, *Deep RL at the Edge of the Statistical Precipice* (NeurIPS, https://arxiv.org/abs/2108.13264).
 
 ---
 
@@ -48,6 +48,27 @@ For a success rate p measured over n episodes, the standard error is about **√
 | Good in training, bad in evaluation | Too few eval episodes, or ε still high | Greedy eval, more episodes |
 | Very different results across seeds | High variance | Average over seeds |
 | Path uselessly long | γ = 1 and no step penalty | Slightly lower γ, or a small step penalty |
+
+### 1.6 MountainCar specifics (for your project)
+
+| Metric | Exact meaning in MountainCar-v0 |
+|---|---|
+| Return | −(number of steps), because every step is −1. **Return and episode length are the same metric**: report one, mention the other |
+| Success rate | share of greedy evaluation episodes that reach the flag (`terminated`) before the 200-step limit |
+| "Solved" | Gym's definition: average return ≥ −110 over 100 consecutive episodes (OpenAI Gym wiki, Leaderboard). Use it when you compare with the paper's −108 |
+| Episodes to threshold | first evaluation point where the greedy mean reaches −110 and stays there; runs that never get there are counted, never dropped |
+| Shaped agents | always evaluated on the **original** −1 reward, never on the shaped one |
+
+Use the **same fixed list of evaluation start seeds** for every method, so no method gets easier start states by luck.
+
+### 1.7 Comparing two methods with 10 seeds
+
+- **Confidence interval:** bootstrap. Resample the 10 per-seed scores with replacement 10,000 times, take the mean each time; the 2.5th and 97.5th percentiles of those means are the 95% CI. Only numpy needed.
+- **Is A better than B?** Permutation test: pool the 20 per-seed scores, shuffle them into two groups of 10 many times, and count how often the shuffled difference of means is at least as large as the real one. That fraction is the p-value. Welch's t-test is the classic alternative (needs scipy).
+- **Several comparisons in one experiment:** correct the p-values (Holm) or you will "find" effects by chance.
+- **Practical size:** decide before running what difference matters (e.g. 5 return points). A tiny but "significant" difference is not an improvement.
+
+Full protocol for the project: [09c part III](09c-architecture-roadmap-evaluation.md).
 
 ---
 
@@ -114,6 +135,8 @@ Plot the mean curve with a shaded ± std band: `plt.fill_between(x, mean - std, 
 2. Why several seeds? Why a random baseline?
 3. A curve rises then oscillates: cause and fix?
 4. What is the standard error of a success rate, and what does it tell you?
+5. Why is episode length not a separate metric in MountainCar?
+6. Describe a bootstrap confidence interval in two sentences.
 
 ---
 

@@ -41,4 +41,18 @@
 - The MountainCar graded paper (09) uses Part 1 material. Part 1 will make that paper stronger, but grading stays separate.
 - Kayoum (robotics/embedded PhD) asked for **one precise topic** before a paper discussion. A domain-randomization study on a small balancing robot (14: E2 and project step 3) is the kind of precise topic that would fit. A suggestion for after 16 Jan, not now.
 
+
+## 5. Added 13 Dec 2026: references from the MountainCar project
+
+All checked online on 13 Dec 2026 unless marked. Full analysis in [09a](09a-paper-analysis-and-strategy.md) and [09e](09e-related-implementations.md).
+
+- Ng, Harada & Russell (1999), *Policy invariance under reward transformations*, ICML: potential-based shaping.
+- Wiewiora (2003), *Potential-based shaping and Q-value initialization are equivalent*, JAIR 19.
+- Even-Dar & Mansour (2003), *Learning Rates for Q-learning*, JMLR 5.
+- Pardo et al. (2018), *Time Limits in Reinforcement Learning*, ICML.
+- Agarwal et al. (2021), *Deep RL at the Edge of the Statistical Precipice*, NeurIPS; library google-research/rliable (archived).
+- Sinclair, Banerjee & Yu (2019), *Adaptive Discretization for Episodic RL in Metric Spaces*, arXiv 1910.08151.
+- ShangtongZhang/reinforcement-learning-an-introduction (GitHub): Python code for the book's figures, including Mountain Car with tile coding (chapter 10).
+- DLR-RM/rl-baselines3-zoo: tuned hyperparameters, including DQN on MountainCar-v0.
+
 **Back to:** [the index](README.md)

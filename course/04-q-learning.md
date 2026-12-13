@@ -56,7 +56,7 @@ Q(s,a)  ←  Q(s,a)  +  α · [ r + γ · max_a' Q(s',a')  −  Q(s,a) ]
 3. Move the old guess a fraction **α** of the way toward the target.
 
 **If the episode really ended** (`terminated`), there's no future: target = r.
-**If it was cut off** (`truncated`), the state still had a future: keep r + γ max Q(s'). Many implementations treat both the same; for your project, find out what the paper does (09).
+**If it was cut off** (`truncated`), the state still had a future: keep r + γ max Q(s'). Many implementations treat both the same, which is a mistake: the time limit is not part of the task (Pardo et al., *Time Limits in Reinforcement Learning*, ICML 2018). The MountainCar paper doesn't say what it does, so this is your documented choice (09).
 
 ### 1.5 The three knobs
 
@@ -86,7 +86,11 @@ for each episode:
     record the episode's total reward
 ```
 
-### 1.8 How you'll know it works
+### 1.8 Reading Q-values in MountainCar (a free bug detector)
+
+Every step costs −1. If the flag is T steps away under the greedy policy, Q = −(1 − γ^T)/(1 − γ). With γ = 0.99: T = 50 gives −39.5, T = 100 gives −63.4, and "never" gives −100. So **every correct value lies in [−100, 0]**. A learned value outside that range is a bug. With γ = 0.55 every state 10+ steps away has Q ≈ −2.22: the agent can't tell near from far, which is why the paper's γ = 0.55 run scores −200. Details: [09b §2 and §8](09b-theory-for-the-project.md).
+
+### 1.9 How you'll know it works
 
 - **Learning curve:** total reward per episode. Random = flat. A learning agent rises, then plateaus.
 - Curves are noisy: plot a **moving average** (e.g. 100 episodes).
@@ -175,6 +179,7 @@ Q, returns = q_learning(env, 2000)
 5. Why is initializing Q to 0 "optimistic" in MountainCar?
 6. Why does ε usually decay over time?
 7. Why break ties at random in ε-greedy?
+8. In MountainCar with γ = 0.99, between which two numbers must every correct Q-value lie, and why?
 
 ---
 
@@ -189,5 +194,7 @@ Q, returns = q_learning(env, 2000)
 - **Self-check 5:** true values are all negative, so 0 overestimates every untried action.
 - **Self-check 6:** explore while knowledge is poor, exploit once it's good.
 - **Self-check 7:** with an all-zero table, `argmax` always returns action 0, which biases exploration.
+
+- **Self-check 8:** −(1 − γ^T)/(1 − γ) lies between −1 and −1/(1 − γ) = −100 at γ = 0.99 (section 1.8).
 
 **Next:** [05 — The TD family](05-td-control.md). Project track: [08 — Discretization and tile coding](08-discretization-tile-coding.md).

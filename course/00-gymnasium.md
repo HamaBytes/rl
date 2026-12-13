@@ -178,6 +178,24 @@ env.close()
 
 ---
 
+## 6. Your MountainCar project
+
+MountainCar-v0 facts you will use every day (Gymnasium docs and registration, checked 13 Dec 2026):
+
+| Item | Value |
+|---|---|
+| Observation | [position ∈ [−1.2, 0.6], velocity ∈ [−0.07, 0.07]] |
+| Actions | 0 push left, 1 no push, 2 push right |
+| Reward | −1 every step |
+| Start | position uniform in [−0.6, −0.4], velocity 0 (the paper's "0.521" is wrong) |
+| `terminated` | position ≥ 0.5 (the flag) |
+| `truncated` | 200 steps (`max_episode_steps=200`) |
+| Reward threshold | −110 (`reward_threshold=-110.0`); Gym calls the task solved at a mean of −110 over 100 consecutive episodes |
+
+Seeding for reproducible runs: `reset(seed=...)` once at the start of a run, then `reset()` without a seed. The random agent always scores −200: it never reaches the flag in 200 steps. Theory: [09b §1](09b-theory-for-the-project.md).
+
+---
+
 ## Answers
 
 - **E2:** −200 every time; a random agent essentially never reaches the flag (the engine is weaker than gravity, see module 01, section 1.6).

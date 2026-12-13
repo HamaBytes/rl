@@ -183,6 +183,15 @@ Test both on E1 and on the MountainCar formula above (a list of 100 values of �
 
 ---
 
+## 6. Your MountainCar project
+
+- **The MDP:** S = (position, velocity), continuous; A = 3 actions; P is deterministic once the start is drawn; R = −1 per step; γ is your choice (paper: 0.99).
+- **What Q* means here:** if the flag is T steps away, Q = −(1 − γ^T)/(1 − γ). At γ = 0.99 every correct value lies in [−100, 0] ([04 §1.8](04-q-learning.md)).
+- **Effective horizon** ≈ 1/(1 − γ): 100 steps at γ = 0.99, about 2 at γ = 0.55. That is why the paper's γ = 0.55 run never reaches the flag (exercise E6 above is exactly this argument).
+- **Markov property:** the raw (x, v) is Markov. After discretization a cell is **not** Markov: two states in one cell can have different futures ([08 §1.3](08-discretization-tile-coding.md)).
+
+---
+
 ## Answers
 
 - **E1:** γ=0.9 → 0.9³ = 0.729. γ=0.5 → 0.5³ = 0.125. The γ=0.9 agent values the distant goal more.

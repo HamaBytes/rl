@@ -164,6 +164,12 @@ def value_iteration(P, n_states, n_actions, gamma=0.99, theta=1e-8):
 
 ---
 
+## 6. Your MountainCar project
+
+DP needs the model (P, R). For MountainCar the model *is* known: the dynamics are two equations ([09b §1](09b-theory-for-the-project.md)). So you could build an approximate model of your 12 × 12 grid by simulating one step from each cell's centre for each action, then run value iteration on it. The result is an approximate optimum for that grid (approximate because a cell's centre does not represent every state in it). It is an optional extension ([09g #2](09g-future-path.md)); the graded project is model-free on purpose: the agent learns only from interaction, which is what the paper studies.
+
+---
+
 ## Answers
 
 - **E1:** after evaluation V(S1) = 0.5, V(S3) = 0, V(S4) = 0 (S4 has no path in the class example). Improvement: in S1, *Droite* gives 1 vs *Bas* 0.9×0 = 0, so *Droite*. In S3 and S4 all actions are worth 0: ties, so any choice is "greedy". This is why tie-breaking matters.

@@ -2,7 +2,7 @@
 
 > **Goal:** turn MountainCar's continuous state into something a table can use, understand what that costs, and know the classic better answer (tile coding).
 > **You need:** 00, 01 (section 1.6), 04. **Time:** about 2.5 h. **Class:** not in slides; core of your graded project.
-> **Reading:** Sutton & Barto 9.5.3 *Coarse Coding*, 9.5.4 *Tile Coding*, then 10.1 *Episodic Semi-gradient Control* (where the book solves Mountain Car; example number *unverified*).
+> **Reading:** Sutton & Barto 9.5.3 *Coarse Coding*, 9.5.4 *Tile Coding*, then 10.1 *Episodic Semi-gradient Control*: Example 10.1 is Mountain Car with semi-gradient Sarsa and 8 tilings (confirmed by search on 13 Dec 2026; check the exact wording in the PDF before quoting).
 
 ---
 
@@ -45,7 +45,7 @@ There is a **sweet spot**, and it depends on how many training episodes you allo
 
 **Curse of dimensionality.** N bins per dimension and d dimensions give N^d cells. MountainCar has d = 2: fine. A robot arm with d = 12 at 20 bins has about 4·10¹⁵ cells: impossible. That's the honest reason tabular methods don't scale to robotics.
 
-**Uniform vs non-uniform bins.** Velocity is tiny (±0.07) and often near 0; position spans 1.8. Equal bin counts for both may not be ideal. Check what the paper does.
+**Uniform vs non-uniform bins.** Velocity is tiny (±0.07) and often near 0; position spans 1.8. Equal bin counts for both may not be ideal. The paper uses N = 12 per dimension, but its §IV.A also describes rounding position to 0.1 and velocity to 0.01, which would give about 19 × 15 cells: the two descriptions contradict each other ([09a §2.2](09a-paper-analysis-and-strategy.md)).
 
 ### 1.4 Tile coding: the classic better answer
 
@@ -68,6 +68,19 @@ Why it's better than one fine grid:
 - **Cost:** still a few lookups and additions.
 
 Vocabulary shift: with tile coding Q is no longer a table but a **linear function** of binary features. The update becomes a **semi-gradient** update (10), and the tabular guarantee no longer applies as-is.
+
+### 1.5 Tile coding in practice (your improvement B)
+
+| Detail | What to do | Why |
+|---|---|---|
+| Offsets | shift tiling i by i/n of a tile width; Sutton & Barto §9.5.4 recommend different shifts per dimension (asymmetric) | identical diagonal shifts create diagonal artefacts |
+| Coverage | a shifted tiling needs m + 1 tiles per dimension | the shift pushes the last tile past the boundary |
+| Step size | each active weight moves by (α / n) · δ | n tiles are active; the total change stays like one table |
+| Memory | n · (m + 1)² · 3 weights; 8 tilings of 8 × 8 give 1,944 (the 12 × 12 table: 432) | report it in the comparison |
+| α must be retuned | with α / 8, the paper's α = 0.008 would barely learn | give grid and tiles the same α sweep, so the comparison is fair |
+| **1 tiling, no offset = the grid** | same indices, same updates | your best unit test, and it isolates "number of tilings" as the only change |
+
+Full explanation: [09b §5](09b-theory-for-the-project.md).
 
 ---
 
@@ -132,6 +145,7 @@ Using `tuple(idx)` lets you index the 3D table directly: `Q[i, j]` gives the 3 a
 3. Coarse vs fine bins: two advantages of each.
 4. Why are discretized states non-Markov, and why does that matter for TD?
 5. Why does tile coding generalize better than one fine grid?
+6. Why is the update step α / n per active tile, and what does tile coding with one tiling reduce to?
 
 ---
 
