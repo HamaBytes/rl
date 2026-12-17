@@ -39,4 +39,4 @@ Details and sources: 09c part IV.
 - Don't start any of this before the report is submitted and the exams (7-16 Jan) are done.
 - Don't add DQN or SAC to the graded project: the assignment asks for tabular Q-learning and a deep analysis, not more methods.
 
-**Back to:** [project hub](README.md#mountaincar-project-hub) · [course map](README.md)
+**Back to:** [project hub](README.md) · [course map](../README.md)

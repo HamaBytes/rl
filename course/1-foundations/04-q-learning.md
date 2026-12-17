@@ -88,7 +88,7 @@ for each episode:
 
 ### 1.8 Reading Q-values in MountainCar (a free bug detector)
 
-Every step costs −1. If the flag is T steps away under the greedy policy, Q = −(1 − γ^T)/(1 − γ). With γ = 0.99: T = 50 gives −39.5, T = 100 gives −63.4, and "never" gives −100. So **every correct value lies in [−100, 0]**. A learned value outside that range is a bug. With γ = 0.55 every state 10+ steps away has Q ≈ −2.22: the agent can't tell near from far, which is why the paper's γ = 0.55 run scores −200. Details: [09b §2 and §8](09b-theory-for-the-project.md).
+Every step costs −1. If the flag is T steps away under the greedy policy, Q = −(1 − γ^T)/(1 − γ). With γ = 0.99: T = 50 gives −39.5, T = 100 gives −63.4, and "never" gives −100. So **every correct value lies in [−100, 0]**. A learned value outside that range is a bug. With γ = 0.55 every state 10+ steps away has Q ≈ −2.22: the agent can't tell near from far, which is why the paper's γ = 0.55 run scores −200. Details: [09b §2 and §8](../2-mountaincar-paper/09b-theory-for-the-project.md).
 
 ### 1.9 How you'll know it works
 
@@ -197,4 +197,4 @@ Q, returns = q_learning(env, 2000)
 
 - **Self-check 8:** −(1 − γ^T)/(1 − γ) lies between −1 and −1/(1 − γ) = −100 at γ = 0.99 (section 1.8).
 
-**Next:** [05 — The TD family](05-td-control.md). Project track: [08 — Discretization and tile coding](08-discretization-tile-coding.md).
+**Next:** [05 — The TD family](05-td-control.md). Project track: [08 — Discretization and tile coding](../2-mountaincar-paper/08-discretization-tile-coding.md).

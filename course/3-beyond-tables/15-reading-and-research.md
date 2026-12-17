@@ -44,7 +44,7 @@
 
 ## 5. Added 13 Dec 2026: references from the MountainCar project
 
-All checked online on 13 Dec 2026 unless marked. Full analysis in [09a](09a-paper-analysis-and-strategy.md) and [09e](09e-related-implementations.md).
+All checked online on 13 Dec 2026 unless marked. Full analysis in [09a](../2-mountaincar-paper/09a-paper-analysis-and-strategy.md) and [09e](../2-mountaincar-paper/09e-related-implementations.md).
 
 - Ng, Harada & Russell (1999), *Policy invariance under reward transformations*, ICML: potential-based shaping.
 - Wiewiora (2003), *Potential-based shaping and Q-value initialization are equivalent*, JAIR 19.
@@ -55,4 +55,4 @@ All checked online on 13 Dec 2026 unless marked. Full analysis in [09a](09a-pape
 - ShangtongZhang/reinforcement-learning-an-introduction (GitHub): Python code for the book's figures, including Mountain Car with tile coding (chapter 10).
 - DLR-RM/rl-baselines3-zoo: tuned hyperparameters, including DQN on MountainCar-v0.
 
-**Back to:** [the index](README.md)
+**Back to:** [the index](../README.md)

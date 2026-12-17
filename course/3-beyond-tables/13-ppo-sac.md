@@ -121,8 +121,8 @@ Read one clean implementation end to end: CleanRL's `ppo_continuous_action.py` a
 
 ## 6. From your MountainCar project
 
-- The paper lists TD3 as future work for MountainCar-v0, but TD3 (Fujimoto et al., 2018) is for **continuous** actions. Its natural place is MountainCarContinuous-v0, with SAC as the other candidate ([09a §2.2](09a-paper-analysis-and-strategy.md), item 11).
-- This is extension 6 in [09g](09g-future-path.md): your first step from the graded project toward motor control.
+- The paper lists TD3 as future work for MountainCar-v0, but TD3 (Fujimoto et al., 2018) is for **continuous** actions. Its natural place is MountainCarContinuous-v0, with SAC as the other candidate ([09a §2.2](../2-mountaincar-paper/09a-paper-analysis-and-strategy.md), item 11).
+- This is extension 6 in [09g](../2-mountaincar-paper/09g-future-path.md): your first step from the graded project toward motor control.
 
 ---
 

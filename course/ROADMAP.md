@@ -9,10 +9,10 @@
 | 1. Build | Sun 13 - Wed 16 Dec | your own agent, tested; Table II reproduced; shaping and tile coding implemented | 04, 08, 09, 09b, 09c, 09d |
 | 2. Experiment and analyse | Thu 17 - Fri 18 Dec | all runs done, figures, statistics, hypotheses accepted or rejected | 06, 09c part III |
 | 3. Write | Sat 19 - Wed 23 Dec | the 9-section report in French | 09f, 09a, 09e |
-| 4. Margin and oral | Thu 24 - Sun 27 Dec | buffer, oral practice, final PDF | 09f §3, 07 |
+| 4. Margin and oral | Thu 24 - Sun 27 Dec | buffer, oral practice, final PDF; optional Tier 2 of 09i | 09f §3, 07, 09i |
 | 5. Submit | ~Mon 28 Dec | code + PDF | 09f §4 checklist |
 | 6. Exams | 29 Dec - 16 Jan | class content, closed book | 00-07 |
-| 7. After | from 17 Jan | robotics path and project extensions | 10-15, 09g |
+| 7. After | from 17 Jan | robotics path, project extensions, upgraded paper (09i Tier 3) | 10-15, 09g, 09i |
 
 ## Phase 1 — Build (Sun 13 - Wed 16 Dec)
 
@@ -84,6 +84,7 @@ If stage 1 is not finished tonight, finish it tomorrow morning: it is the founda
 - Oral: answer every question of 09f §3 and the MountainCar questions of 07 out loud, under one minute each, without notes.
 - Clean the project `README.md`: one command per figure.
 - Final PDF export.
+- Only if all of the above is done: Tier 2 of [09i](2-mountaincar-paper/09i-next-level-paper.md) §9 (E9 reference policy, E8 on 2 configs, measured memory and µs/step). Never at the expense of the report.
 
 ## Phase 5 — Submit (~Mon 28 Dec)
 

@@ -148,4 +148,4 @@ Anything the paper doesn't state is a **gap**. List the gaps: they're choices yo
 - **Self-check 7:** the extra terms γΦ(s') − Φ(s) telescope over an episode, so every policy's return shifts by an amount that doesn't depend on the policy (Ng, Harada and Russell, 1999). The shaped reward is a learning aid; the task is still "reach the flag in as few −1 steps as possible".
 - **Self-check 8:** H0: α = 0.008 and α = 0.05 at 50k vs 200k episodes, several seeds.
 
-**Next:** [09a — Paper analysis and strategy](09a-paper-analysis-and-strategy.md) · [project hub](README.md#mountaincar-project-hub) · after the exams: [10 — Beyond tables](10-beyond-tables.md).
+**Next:** [09a — Paper analysis and strategy](09a-paper-analysis-and-strategy.md) · [project hub](README.md) · after the exams: [10 — Beyond tables](../3-beyond-tables/10-beyond-tables.md).
