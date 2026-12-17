@@ -77,11 +77,11 @@ Tabular Q-learning converges to Q* with probability 1 (Watkins & Dayan, 1992; su
 
 In practice people use a constant α and a decaying ε anyway: no strict guarantee, Q keeps fluctuating, curves stay noisy. That's normal. How your MountainCar project breaks each condition is in 09.
 
-A step size that decays **per visit**, α = 1/(1 + n(s,a))^ω with 0.5 < ω ≤ 1, satisfies both conditions; Even-Dar & Mansour (*Learning Rates for Q-learning*, JMLR 2003) compare how fast such schedules converge. This is one defensible meaning for the MountainCar paper's undefined "decay" ([09b §8](09b-theory-for-the-project.md)).
+A step size that decays **per visit**, α = 1/(1 + n(s,a))^ω with 0.5 < ω ≤ 1, satisfies both conditions; Even-Dar & Mansour (*Learning Rates for Q-learning*, JMLR 2003) compare how fast such schedules converge. This is one defensible meaning for the MountainCar paper's undefined "decay" ([09b §8](../2-mountaincar-paper/09b-theory-for-the-project.md)).
 
 ### 1.7 Project note: SARSA vs Q-learning in MountainCar
 
-The paper claims (Table III, no numbers) that its method beats "online SARSA". Before testing that, predict: with ε = 0.01 the next action is greedy 99.3% of the time (0.99 + 0.01/3), so SARSA's target is almost always Q-learning's target. Expect almost no difference at ε = 0.01, and a visible one only at larger ε. That makes SARSA a check of the paper's claim, not an improvement ([09a §6.5](09a-paper-analysis-and-strategy.md)).
+The paper claims (Table III, no numbers) that its method beats "online SARSA". Before testing that, predict: with ε = 0.01 the next action is greedy 99.3% of the time (0.99 + 0.01/3), so SARSA's target is almost always Q-learning's target. Expect almost no difference at ε = 0.01, and a visible one only at larger ε. That makes SARSA a check of the paper's claim, not an improvement ([09a §6.5](../2-mountaincar-paper/09a-paper-analysis-and-strategy.md)).
 
 ---
 

@@ -205,4 +205,4 @@ The final 12 × 12 greedy policy is 144 action codes, 144 bytes. A small motoriz
 
 See [09a §8](09a-paper-analysis-and-strategy.md) and [09b](09b-theory-for-the-project.md) for the RL references. Tools: gymnasium 1.4.0 (rl-lab/uv.lock) · ROS 2 releases and end-of-life dates (https://endoflife.date/ros-2, https://docs.ros.org/en/lyrical/Releases/Release-Lyrical-Luth.html) · Unity ML-Agents Python Gym API (https://docs.unity3d.com/Packages/com.unity.ml-agents@4.0/manual/Python-Gym-API.html) · Juliani et al. 2018, Unity: A General Platform for Intelligent Agents (https://arxiv.org/abs/1809.02627) · Unity Robotics Hub (https://github.com/Unity-Technologies/Unity-Robotics-Hub) · ROS-TCP-Endpoint (https://github.com/Unity-Technologies/ROS-TCP-Endpoint) · ROS2 For Unity (https://discourse.ros.org/t/ros2-for-unity/22022) · Lopez et al. 2019, gym-gazebo2 (https://arxiv.org/abs/1903.06278) · Fujimoto et al. 2018, TD3, ICML (not re-opened today).
 
-**Next:** [09d — Reward shaping](09d-reward-shaping.md) · [project hub](README.md#mountaincar-project-hub)
+**Next:** [09d — Reward shaping](09d-reward-shaping.md) · [project hub](README.md)

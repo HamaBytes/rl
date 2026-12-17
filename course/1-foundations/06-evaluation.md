@@ -68,7 +68,7 @@ Use the **same fixed list of evaluation start seeds** for every method, so no me
 - **Several comparisons in one experiment:** correct the p-values (Holm) or you will "find" effects by chance.
 - **Practical size:** decide before running what difference matters (e.g. 5 return points). A tiny but "significant" difference is not an improvement.
 
-Full protocol for the project: [09c part III](09c-architecture-roadmap-evaluation.md).
+Full protocol for the project: [09c part III](../2-mountaincar-paper/09c-architecture-roadmap-evaluation.md).
 
 ---
 

@@ -166,7 +166,7 @@ def value_iteration(P, n_states, n_actions, gamma=0.99, theta=1e-8):
 
 ## 6. Your MountainCar project
 
-DP needs the model (P, R). For MountainCar the model *is* known: the dynamics are two equations ([09b §1](09b-theory-for-the-project.md)). So you could build an approximate model of your 12 × 12 grid by simulating one step from each cell's centre for each action, then run value iteration on it. The result is an approximate optimum for that grid (approximate because a cell's centre does not represent every state in it). It is an optional extension ([09g #2](09g-future-path.md)); the graded project is model-free on purpose: the agent learns only from interaction, which is what the paper studies.
+DP needs the model (P, R). For MountainCar the model *is* known: the dynamics are two equations ([09b §1](../2-mountaincar-paper/09b-theory-for-the-project.md)). So you could build an approximate model of your 12 × 12 grid by simulating one step from each cell's centre for each action, then run value iteration on it. The result is an approximate optimum for that grid (approximate because a cell's centre does not represent every state in it). It is an optional extension ([09g #2](../2-mountaincar-paper/09g-future-path.md)); the graded project is model-free on purpose: the agent learns only from interaction, which is what the paper studies.
 
 ---
 

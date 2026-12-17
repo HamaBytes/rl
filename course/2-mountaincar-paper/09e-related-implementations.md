@@ -65,4 +65,4 @@ These appeared in a GitHub search for tabular Q-learning, tile coding and reward
 - https://github.com/mahditaati/q-learning-mountain-car
 - https://github.com/leonar-socarras/mountain_car
 
-**Next:** [09f — Report and defence](09f-report-and-defence.md)
+**Next:** [09h — Research update, 14 Dec](09h-research-update-2026-12-14.md) · [Part 2 hub](README.md)

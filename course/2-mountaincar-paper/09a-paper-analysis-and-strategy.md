@@ -228,4 +228,4 @@ Optional, after A. One-line change to the target; frame it as "testing the paper
 - Unity Robotics Hub. https://github.com/Unity-Technologies/Unity-Robotics-Hub
 - Not re-opened today (standard references, check details before citing): Moore A. (1990), PhD thesis, Univ. of Cambridge; Sutton R.S. (1996), NeurIPS 8; Watkins C., Dayan P. (1992), Machine Learning 8:279-292; Henderson P. et al. (2018), AAAI; van Hasselt H. (2010), Double Q-learning, NeurIPS; Fujimoto S. et al. (2018), TD3, ICML.
 
-**Next:** [09b — Theory for the project](09b-theory-for-the-project.md) · [project hub](README.md#mountaincar-project-hub)
+**Next:** [09b — Theory for the project](09b-theory-for-the-project.md) · [project hub](README.md)

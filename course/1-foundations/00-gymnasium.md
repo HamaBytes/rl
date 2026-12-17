@@ -192,7 +192,7 @@ MountainCar-v0 facts you will use every day (Gymnasium docs and registration, ch
 | `truncated` | 200 steps (`max_episode_steps=200`) |
 | Reward threshold | −110 (`reward_threshold=-110.0`); Gym calls the task solved at a mean of −110 over 100 consecutive episodes |
 
-Seeding for reproducible runs: `reset(seed=...)` once at the start of a run, then `reset()` without a seed. The random agent always scores −200: it never reaches the flag in 200 steps. Theory: [09b §1](09b-theory-for-the-project.md).
+Seeding for reproducible runs: `reset(seed=...)` once at the start of a run, then `reset()` without a seed. The random agent always scores −200: it never reaches the flag in 200 steps. Theory: [09b §1](../2-mountaincar-paper/09b-theory-for-the-project.md).
 
 ---
 

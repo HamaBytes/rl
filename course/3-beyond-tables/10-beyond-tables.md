@@ -111,8 +111,8 @@ def choose(obs, eps, rng):
 
 ## 6. From your MountainCar project
 
-- Your improvement B (tile coding) is already **linear function approximation**: you did the first step of this module in the project ([08 §1.5](08-discretization-tile-coding.md)).
-- Sutton & Barto chapter 10 also studies n-step semi-gradient Sarsa on Mountain Car; a natural follow-up is n-step Q-learning on your harness ([09g #3](09g-future-path.md)). Check the exact figure numbers in the book before quoting.
+- Your improvement B (tile coding) is already **linear function approximation**: you did the first step of this module in the project ([08 §1.5](../2-mountaincar-paper/08-discretization-tile-coding.md)).
+- Sutton & Barto chapter 10 also studies n-step semi-gradient Sarsa on Mountain Car; a natural follow-up is n-step Q-learning on your harness ([09g #3](../2-mountaincar-paper/09g-future-path.md)). Check the exact figure numbers in the book before quoting.
 
 ---
 

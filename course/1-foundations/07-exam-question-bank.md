@@ -80,7 +80,7 @@ M7. Why is return the same metric as episode length here?
 21. RL is random; one run can be lucky or unlucky; measure the variance. ([06](06-evaluation.md))
 22. A score only means something compared to a reference. ([06](06-evaluation.md))
 23. α too large → lower α. ([06](06-evaluation.md) 1.5)
-24. One row per state is impossible for huge or continuous spaces → discretization ([08](08-discretization-tile-coding.md)), function approximation, DQN ([10](10-beyond-tables.md), [11](11-dqn.md)).
+24. One row per state is impossible for huge or continuous spaces → discretization ([08](../2-mountaincar-paper/08-discretization-tile-coding.md)), function approximation, DQN ([10](../3-beyond-tables/10-beyond-tables.md), [11](../3-beyond-tables/11-dqn.md)).
 25. 0,522. ([04](04-q-learning.md) worked example B)
 26. 0,9² × 1 = 0,81.
 27. 0,5. ([02](02-dynamic-programming.md) E1)
@@ -88,7 +88,7 @@ M7. Why is return the same metric as episode length here?
 29. SARSA −0,2 ; Q-learning 0,15. ([05](05-td-control.md) worked example)
 30. ≈ 0,044 ; ≈ 0,014. ([06](06-evaluation.md) worked example)
 
-**MountainCar answers:** M1: −1 everywhere until the flag, so no direction before the first success; learning relies on exploration ([09b §1](09b-theory-for-the-project.md)). M2: [−100, 0] ([04 §1.8](04-q-learning.md)). M3: floor((x − low)/(high − low) × N), clipped to N − 1 ([08](08-discretization-tile-coding.md)). M4: the time limit is not part of the task; the state still has a future (04 §1.4). M5: r + γΦ(s') − Φ(s) leaves the optimal policy unchanged ([09d](09d-reward-shaping.md)). M6: the plain grid (08 §1.5). M7: every step is −1, so return = −steps ([06 §1.6](06-evaluation.md)).
+**MountainCar answers:** M1: −1 everywhere until the flag, so no direction before the first success; learning relies on exploration ([09b §1](../2-mountaincar-paper/09b-theory-for-the-project.md)). M2: [−100, 0] ([04 §1.8](04-q-learning.md)). M3: floor((x − low)/(high − low) × N), clipped to N − 1 ([08](../2-mountaincar-paper/08-discretization-tile-coding.md)). M4: the time limit is not part of the task; the state still has a future (04 §1.4). M5: r + γΦ(s') − Φ(s) leaves the optimal policy unchanged ([09d](../2-mountaincar-paper/09d-reward-shaping.md)). M6: the plain grid (08 §1.5). M7: every step is −1, so return = −steps ([06 §1.6](06-evaluation.md)).
 
 
-**Next:** Part 2, [08 — Discretization and tile coding](08-discretization-tile-coding.md), or Part 3 after the exams: [10 — Beyond tables](10-beyond-tables.md).
+**Next:** Part 2, [08 — Discretization and tile coding](../2-mountaincar-paper/08-discretization-tile-coding.md), or Part 3 after the exams: [10 — Beyond tables](../3-beyond-tables/10-beyond-tables.md).
