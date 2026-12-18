@@ -1,205 +1,143 @@
-# MountainCar Q-learning: theory for the project
+# 09b — Theory applied to the project
 
-*Written 13 Dec 2026. Snapshot of the Claude Docs version of the same name.* Deliverable 2 of the research mission. It connects your course (rl-lab/course, modules 01, 04, 05, 06, 08) to this project, and adds what the course does not cover: reward shaping, tile coding in practice, and statistics for comparing methods. No solution code. Each section ends with a question your examiner could ask you.
+> **Use:** every formula of the project, with MountainCar numbers. One section = one rule to defend.
+> **Details:** each section links to the chapter that explains it. **Formulas hard to read?** [0a](../0-prerequisites/0a-maths-for-rl.md) explains the symbols, [0b](../0-prerequisites/0b-physics-mechanics.md) the physics.
 
-## 1. The problem as an MDP (*processus de décision markovien*)
+```mermaid
+flowchart LR
+    M["1 MDP"] --> V["2 Values"] --> U["3 Update"] --> D["4 Grid"] --> T["5 Tiles"]
+    U --> X["6 Exploration"]
+    U --> S["7 Shaping"]
+    D --> C["8 Convergence"]
+    T --> C
+    X --> C
+    S --> C
+    C --> E["9 Evaluation"]
+```
 
-**State** s = (x, v): position x ∈ [−1.2, 0.6], velocity v ∈ [−0.07, 0.07]. Continuous.
+## 1. The problem
 
-**Actions** a ∈ {0 push left, 1 no push, 2 push right}.
+| Item | Value |
+|---|---|
+| state | x ∈ [−1.2, 0.6], v ∈ [−0.07, 0.07] |
+| actions | 0 left, 1 nothing, 2 right |
+| dynamics | v' = clip(v + (a−1)·0.001 − 0.0025·cos(3x)); x' = clip(x + v') |
+| left wall | if x' = −1.2 and v' < 0, then v' = 0 |
+| start | x uniform in [−0.6, −0.4], v = 0 |
+| reward | −1 per step, last step included |
+| `terminated` | x' ≥ 0.5 and v' ≥ 0 |
+| `truncated` | 200 steps |
 
-**Dynamics** (Gymnasium docs), deterministic once the start state is drawn:
+**Rule 1.** The engine (0.001) is weaker than gravity (up to 0.0025). The car must first go away from the flag. → [02](../1-foundations/02-states-markov-mdp.md), section 7
 
-- v' = v + (a − 1)·0.001 − 0.0025·cos(3x), clipped to [−0.07, 0.07]
-- x' = x + v', clipped to [−1.2, 0.6]; hitting the left wall sets v' = 0
+**Rule 2.** Every step gives −1, so the reward shows no direction before the first success. This is a *sparse reward* problem in practice.
 
-**Start:** x uniform in [−0.6, −0.4], v = 0. Not 0.521 as the paper says.
+## 2. What a Q-value means
 
-**Reward:** −1 every step, including the last one.
+```
+Q = −(1 − γ^T) / (1 − γ)          T = steps to the flag
+```
 
-**End of episode:** *terminated* when x ≥ 0.5 (the flag); *truncated* after 200 steps (time limit added by the registration, `max_episode_steps=200`).
+| T | 1 | 50 | 100 | 150 | never |
+|---|---|---|---|---|---|
+| Q at γ = 0.99 | −1.0 | −39.5 | −63.4 | −77.9 | −100 |
 
-**Why it is hard:** the engine (0.001) is weaker than gravity on the slope (up to 0.0025), so driving straight right never works. The car must first move away from the goal to build momentum. And the reward is the same (−1) everywhere until the flag: no hint which direction is good. This is a *sparse reward* problem.
+**Rule 3.** All values stay in [−100, 0]. Assert it in your code.
 
-> Examiner: "Why can't a greedy hill-climbing controller solve it?" Because the engine is weaker than gravity: the optimal policy first goes away from the goal.
+**Why "never" is −100 and not −86.6:** you bootstrap on `truncated`, so the agent learns the value of a task without a time limit.
 
-## 2. Policies and values
+## 3. The update
 
-- **Policy** π(a|s): how the agent picks actions. Greedy policy: π(s) = argmax_a Q(s,a).
-- **Return** G_t = r_{t+1} + γ r_{t+2} + γ² r_{t+3} + … (module 01).
-- **Action value** Q^π(s,a) = expected return after taking a in s, then following π.
-- **Bellman optimality:** Q*(s,a) = E[ r + γ max_a' Q*(s',a') ]. If you know Q*, the greedy policy is optimal.
+```
+Q(s,a) ← Q(s,a) + α·[ r + γ·max Q(s',·) − Q(s,a) ]          (future = 0 if terminated)
+```
 
-**What Q-values mean in MountainCar.** Every step costs −1. If the flag is T steps away under the greedy policy, then
+**Example, first update of the baseline.** Q = 0, r = −1, max Q(s',·) = 0, α = 0.008: new Q = 0.008 × (−1) = **−0.008**.
 
-Q = −(1 + γ + … + γ^(T−1)) = −(1 − γ^T)/(1 − γ).
+**How slow is that?** If the target stayed fixed, the remaining error after n updates would be (1 − α)ⁿ. To remove half of it:
 
-With γ = 0.99:
+- α = 0.008: ln 2 / 0.008 ≈ **87** updates of the same cell
+- α = 0.05: ≈ **14** updates
 
-| Steps to goal T | Q |
-| --- | --- |
-| 1 | −1.0 |
-| 50 | −39.5 |
-| 100 | −63.4 |
-| 150 | −77.9 |
-| never (bootstrap forever) | −100 |
+**Rule 4.** A small α needs a large budget. That is hypothesis H0. → [06](../1-foundations/06-sarsa-q-learning.md)
 
-So every correct Q-value lies in [−100, 0]. This is a free **sanity check** for your code: a learned value below −100 or above 0 is a bug.
+## 4. The grid
 
-> Examiner: "What does Q = −63 mean for this cell?" The greedy policy needs about 100 more steps from there.
+```
+i = floor( (x − low)/(high − low)·N ), limited to 0 … N−1
+```
 
-## 3. Q-learning
+With N = 12: cells are 0.15 wide in position and 0.0117 in velocity. 144 cells, 432 values.
 
-**Update** (module 04 §1.4):
+**Rule 5.** One push changes the speed by 0.001, which is 12 times less than a cell. The car often stays in the same cell for several steps. The update then bootstraps from its own cell. → [08](08-discretization-tile-coding.md)
 
-Q(s,a) ← Q(s,a) + α · [ target − Q(s,a) ], with target = r + γ · max_a' Q(s',a') and δ = target − Q(s,a) the *TD error*.
+## 5. Tile coding
 
-- **Off-policy:** the target uses max (the greedy policy) while the agent behaves ε-greedily. It learns Q* while exploring. SARSA uses Q(s',a') with the action actually taken, so it learns the value of the exploring policy (module 05).
-- **Terminated vs truncated:** if the car reached the flag, there is no future: target = r. If the episode was cut by the 200-step limit, the state still has a future: keep r + γ max Q(s'). Treating a time-out as terminal teaches the agent that some states are worth −1 when they are not (Pardo et al., ICML 2018).
-- **The paper's Eq. (1)** is the Bellman equation for v(s), not this update. In your report, write the update above and say the paper omits it.
+| Item | Formula | 8 tilings of 8 × 8 |
+|---|---|---|
+| value | sum of n active weights | 8 numbers |
+| update | (α/n)·δ per active weight | α/8 |
+| memory | n·(m+1)²·3 | 1,944 |
 
-**Worked example with this project's numbers.** α = 0.008, γ = 0.99, Q(s,a) = 0 (initial), r = −1, max Q(s',·) = 0.
+**Rule 6.** With one tiling and no shift you get the grid. The comparison then isolates one change.
 
-- target = −1 + 0.99 × 0 = −1; δ = −1; new Q = 0 + 0.008 × (−1) = −0.008.
+## 6. Exploration
 
-It takes hundreds of visits for a cell's value to approach −63. That is why the paper's small α needs so many episodes.
+**Rule 7.** Zeros are optimistic because every true value is negative. Most early exploration comes from the initial table, not from ε = 0.01.
 
-> Examiner: "With ε = 0, are SARSA and Q-learning the same?" Yes: the next action is then always the greedy one, so both targets coincide.
+| Change | Prediction |
+|---|---|
+| ε from 0.01 to 0.1 | more random actions, so lower training scores |
+| start at −100 instead of 0 | much slower learning; a cheap control experiment |
 
-## 4. State discretization (*discrétisation*)
+## 7. Shaping
 
-**Bin index** for one dimension with N equal bins over [low, high]:
+```
+r' = r + γ·Φ(s') − Φ(s)          Φ(s') = 0 if terminated
+Φ = c·(E − E_max)/(E_max − E_min),   E = ½v² + (0.0025/3)·sin(3x)
+```
 
-i = floor( (x − low) / (high − low) × N ), then clip to [0, N − 1] (the value x = high would otherwise give N).
+**Rule 8.** This form never changes the optimal policy. Always evaluate with the original reward. → [09d](09d-reward-shaping.md)
 
-12 × 12 bins give 144 cells and a table of 144 × 3 = 432 values. Bin width: 0.15 in position, about 0.0117 in velocity.
+## 8. Convergence
 
-**What it costs:**
+**Rule 9.** No guarantee here: cells are not Markov, some are never reached, and a constant α never settles.
 
-- **Aliasing:** two different (x, v) in the same cell share one value but can have different futures. The cell is not a Markov state, so the Watkins-Dayan convergence guarantee no longer applies strictly. Q-learning on bins is a heuristic that usually works.
-- **No generalization:** learning in one cell does not help its neighbour.
-- **Coarse vs fine:** fewer bins learn faster but give a cruder policy; more bins give a finer policy but each cell is visited less. The best N depends on the episode budget (module 08 §1.3). Hypothesis H1 tests this.
-- **Unreachable cells:** e.g. high positive speed at the far left. They keep their initial value forever. Show them in a visit-count heatmap.
+Show three facts instead: the greedy curve is flat, the seeds agree, and the threshold is reached **and kept**.
 
-> Examiner: "Why 12 bins?" Because the paper used 12. Then show your H1 result to say whether 12 is a good choice at your budget.
+| Meaning of "decay" | Formula | Valid step sizes? |
+|---|---|---|
+| none | α constant | no |
+| per episode k | α₀·d/(d + k) | not guaranteed: cells visited late get tiny steps |
+| per visit n | 1/(1 + n)^ω | yes for ½ < ω ≤ 1; prefer ω < 1, faster in theory |
 
-## 5. Tile coding (improvement B)
+## 9. Evaluation
 
-**Idea:** use n grids (*tilings*), each shifted by a fraction of a tile. A state falls in exactly one tile per tiling, so n tiles are *active*.
+**Rule 10.** Return = −steps. They are one metric.
 
-- **Value:** Q(s,a) = sum of the weights of the n active tiles for action a.
-- **Update:** each active weight moves by (α/n)·δ. Dividing by n keeps the total step the same as one table (Sutton & Barto §9.5.4).
-- **Offsets:** shift tiling i by i/n of a tile width. Sutton & Barto recommend asymmetric offsets (different shifts per dimension) to avoid diagonal artefacts. Check the exact recommendation in §9.5.4 before you quote it.
-- **Coverage:** a shifted tiling needs one extra tile per dimension to cover the box, so m × m tiles become (m+1) × (m+1).
-- **Memory:** n · (m+1)² · 3 weights. With 8 tilings of 8 × 8: 8 × 81 × 3 = 1,944 weights (vs 432 for the 12 × 12 table).
+**Rule 11.** Greedy, no update, 100 fixed start states, 10 training seeds. → [07](../1-foundations/07-evaluation.md)
 
-**Why it should help:** nearby states share some active tiles, so one update also improves their values (*generalization*); the overlapping tilings separate states more finely than any single tiling (*resolution*).
+## 10. Explain it in one minute each
 
-**Key property for your defence:** with **one** tiling and **no** offset, tile coding gives exactly the same values and updates as the plain grid. So the comparison isolates one change: the number of overlapping tilings. Use this as a unit test.
+1. Why is a value below −100 a bug?
+2. Why cut the future on `terminated` but not on `truncated`?
+3. Why does the agent explore with ε = 0.01?
+4. Why does γ = 0.55 fail?
+5. Is tile coding still a table?
+6. Why can shaping not create a better optimum?
+7. Why is one seed not enough?
 
-**Honesty point:** with several tilings, Q is a linear function of binary features. That is *function approximation*, not a table. The update becomes a semi-gradient update and the tabular guarantee no longer applies. Present it as a comparison against the mandatory tabular baseline.
+<details><summary>Answers</summary>
 
-**Reference result:** Sutton & Barto, Example 10.1, solve Mountain Car with semi-gradient Sarsa and 8 tilings. That is a textbook result, not a number to copy into your report.
+1. The worst case is −1 forever: −1/(1 − 0.99) = −100.
+2. After the flag nothing follows. After a time-out the car still has a future.
+3. Zeros are above every true value, so untried actions look best.
+4. Horizon of about 2 steps: all states more than 10 steps away have the value −2.22.
+5. No. The value is a sum over several tables: linear function approximation.
+6. The optimal policy of r' is the optimal policy of r. Only learning speed changes.
+7. You cannot separate the method from luck.
+</details>
 
-> Examiner: "Is tile coding still tabular Q-learning?" No. Every tiling is a table, but the value is a sum over tables, so it is linear function approximation.
-
-## 6. Exploration vs exploitation
-
-**ε-greedy:** random action with probability ε, otherwise greedy, with ties broken at random. With 3 actions, the greedy action is chosen with probability 1 − ε + ε/3.
-
-**Optimistic initialization explains why ε = 0.01 works.** All true Q-values are negative (section 2). A table initialised at 0 overestimates every untried action. Once an action is tried, its value drops below 0, so the greedy choice moves to untried actions. Most of the exploration in this project comes from the zero initialization, not from ε.
-
-Consequences:
-
-- Changing ε from 0.01 to 0.1 mostly adds noise to the training curve: more random actions during training, so lower training scores. That matches Table II (−166 at ε = 0.1).
-- A Q-table initialised at −100 should learn much more slowly. That is a cheap control experiment if you want to prove the point.
-
-**Decaying ε** (1.0 down to 0.01) is the standard alternative when initialization is not optimistic. With zero init it may add little; measure it rather than assume it.
-
-> Examiner: "Why does your agent explore at all with ε = 0.01?" Zero initialization is optimistic because every true value is negative.
-
-## 7. Reward shaping (improvement A)
-
-**Problem:** the reward is −1 everywhere, so nothing guides the agent until it first reaches the flag.
-
-**Potential-based shaping** (Ng, Harada and Russell, ICML 1999). Choose a function Φ(s) and learn with
-
-r' = r + γΦ(s') − Φ(s).
-
-**Theorem (informal):** if the extra reward has this form, the optimal policy of the shaped problem is the same as the original one. Any other form of bonus can change it; the classic failure is an agent that learns to farm the bonus instead of finishing.
-
-**Why it is safe, intuitively:** over an episode the extra terms telescope. With γ = 1, their sum is Φ(s_end) − Φ(s_start), which does not depend on the path. You can check this numerically in a unit test.
-
-**Choosing Φ from the physics (your derivation to defend).** From the dynamics, the gravity term −0.0025·cos(3x) is −dU/dx for
-
-U(x) = (0.0025/3)·sin(3x).
-
-So a natural mechanical energy is E(x, v) = ½v² + (0.0025/3)·sin(3x). The car must raise E to climb, which is exactly the paper's verbal idea (§III, §IV.B), now with a formula.
-
-- **Approximation:** the simulator uses x' = x + v' (semi-implicit Euler), so E is only approximately conserved when no force is applied. Say so; it does not break the theorem, because the theorem holds for any Φ.
-- **Range:** E is smallest at the valley bottom with v = 0 and largest at high speed. Compute E_min and E_max yourself from the bounds; it is a good check of your understanding.
-- **Scaling:** use Φ(s) = c · (E(s) − E_max)/(E_max − E_min), so Φ ∈ [−c, 0]. c is a new hyperparameter; test 2-3 values.
-- **At the flag** (terminated): set Φ(s') = 0. **At a time-out** (truncated): s' is a normal state, use Φ(s') as usual.
-- **Evaluate with the original reward.** The shaped reward is only for learning. Every score in the report uses −1 per step.
-
-**Link to initialization** (Wiewiora, JAIR 2003): potential-based shaping is equivalent to starting Q at Q₀(s,a) + Φ(s), given the same experience. With Φ ≤ 0, low-energy states start less optimistic than high-energy ones, which pushes the agent toward building energy. One subtlety for your discussion: your Φ uses the continuous (x, v), while the table only sees the cell. So the shaping term carries information from inside a cell that the table cannot represent. It may help for that reason too. That is a hypothesis, not an established fact.
-
-> Examiner: "Can shaping make your agent worse?" With a non-potential bonus, yes, it can change the optimal policy. With potential-based shaping, the optimal policy is unchanged, but a badly scaled Φ can still slow learning. That is why you test several values of c.
-
-## 8. Hyperparameters (*hyperparamètres*)
-
-| Knob | Paper | Role | Theory to cite |
-| --- | --- | --- | --- |
-| α | 0.008 (0.05 tested) | Step size toward the target | Small α: stable but slow; large α: fast but noisy. Constant α breaks Robbins-Monro (module 05 §1.6) |
-| "Decay" | 100 (10 tested), undefined | The paper says α should decrease | Your choice: decay α per episode, or per visit α = 1/(1 + n(s,a))^ω with 0.5 < ω ≤ 1 (Even-Dar & Mansour, JMLR 2003) |
-| γ | 0.99 (0.55 tested) | Weight of the future | Effective horizon ≈ 1/(1 − γ): 100 steps at 0.99, about 2 at 0.55 |
-| ε | 0.01 (0.1 tested) | Random actions | Section 6 |
-| Bins N | 12 | Resolution | Section 4 |
-| Tilings n, tiles m | — | Generalization and resolution | Section 5 |
-| Shaping scale c | — | Strength of guidance | Section 7 |
-| Episode budget | Not stated (Fig. 3 suggests about 500k) | How long each run learns | Results depend on it: compare methods at the same budget |
-
-**Why γ = 0.55 fails (−200 in Table II).** With γ = 0.55, Q ≈ −(1 − 0.55^T)/0.45. For T = 10, 0.55^10 ≈ 0.0025, so every state 10 or more steps from the goal has Q ≈ −2.22. A state 20 steps away and a state 150 steps away look identical, so the agent cannot tell which actions bring it closer.
-
-> Examiner: "Why did α = 0.05 beat α = 0.008 in your short runs but lose in the paper?" A larger α learns faster early; the paper probably trained far longer. Your budget experiment tests this.
-
-## 9. Convergence (*convergence*)
-
-**Theory** (Watkins & Dayan 1992; module 05 §1.6): tabular Q-learning converges to Q* if (1) every (s,a) is updated infinitely often, (2) step sizes satisfy Σα = ∞ and Σα² < ∞, (3) the problem is a finite Markov MDP.
-
-**In this project:** (1) fails for unreachable cells; (2) fails with constant α; (3) fails because cells are not Markov. So there is **no guarantee**. Convergence must be shown empirically.
-
-**Empirical convergence, defined precisely** (full details in the evaluation plan):
-
-- the greedy evaluation curve stops improving (plateau), and
-- the spread across seeds at the end of training is small, and
-- episodes-to-threshold: the first evaluation point where the greedy mean reaches a level (−110, Gym's "solved" level) and stays there.
-
-## 10. Evaluation (*évaluation*)
-
-- **Never judge on training scores.** Training uses ε > 0 and, with shaping, a different reward. Evaluate greedily (ε = 0), with no updates, on a fixed set of start states.
-- **Return = −episode length** in MountainCar-v0 (every step is −1). They are one metric. Report one, mention the other.
-- **Success rate** = share of evaluation episodes that reach the flag before 200 steps. It separates "slow" from "never arrives".
-- **Several seeds** (10 planned) with mean and 95% confidence interval. Few seeds can produce misleading conclusions (Henderson et al., AAAI 2018; Agarwal et al., NeurIPS 2021).
-- **Gym's "solved" definition:** average return of −110 over 100 consecutive trials (OpenAI Gym wiki, Leaderboard). Use the same definition when you compare with the paper's −108.
-
-## 11. Oral self-check (closed book)
-
-1. Write the Q-learning update and name every term.
-2. Why does the target drop the bootstrap term only when terminated?
-3. Why are all correct Q-values in [−100, 0] at γ = 0.99?
-4. Why is zero initialization optimistic here, and what does that imply for ε?
-5. Give the bin-index formula with its edge case.
-6. What is aliasing, and which guarantee does it break?
-7. Why is tile coding with 8 tilings not tabular any more? What does it reduce to with 1 tiling?
-8. State the potential-based shaping theorem and the telescoping argument.
-9. Derive U(x) from the dynamics.
-10. Why is episode length not a separate metric here?
-11. Why must a shaped agent be evaluated on the original reward?
-12. Why can't you claim "better" from one seed?
-
-## References
-
-Gymnasium MountainCar docs (https://gymnasium.farama.org/environments/classic_control/mountain_car/) · Sutton & Barto 2018, *RL: An Introduction*, 2nd ed., §6.5, §9.5.4, Ex. 10.1 (http://incompleteideas.net/book/the-book-2nd.html) · Ng, Harada, Russell 1999, ICML (https://www.cs.utexas.edu/~shivaram/readings/b2hd-NgHR1999.html) · Wiewiora 2003, JAIR 19, *Potential-based shaping and Q-value initialization are equivalent* (https://www.jair.org/index.php/jair/article/view/10338) · Even-Dar & Mansour 2003, JMLR 5 (https://jmlr.org/papers/v5/evendar03a.html) · Pardo et al. 2018, ICML (https://proceedings.mlr.press/v80/pardo18a.html) · Agarwal et al. 2021, NeurIPS (https://arxiv.org/abs/2108.13264) · OpenAI Gym wiki, Leaderboard (https://github.com/openai/gym/wiki/Leaderboard) · Watkins & Dayan 1992, *Machine Learning* 8 and Henderson et al. 2018, AAAI (not re-opened today: check before citing).
+**Sources:** gymnasium 1.4.0 source · [Ng et al., 1999](https://people.eecs.berkeley.edu/~russell/papers/icml99-shaping.pdf) · [Even-Dar & Mansour, 2003](https://jmlr.org/papers/v5/evendar03a.html) · [Pardo et al., 2018](https://proceedings.mlr.press/v80/pardo18a.html)
 
 **Next:** [09c — Architecture, roadmap, evaluation plan](09c-architecture-roadmap-evaluation.md) · [project hub](README.md)

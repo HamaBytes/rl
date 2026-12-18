@@ -55,6 +55,31 @@ Q(s,a)  ←  Q(s,a)  +  α · [ r + γ · max_a' Q(s',a')  −  Q(s,a) ]
 2. **TD error** δ = target − old guess: how wrong I was.
 3. Move the old guess a fraction **α** of the way toward the target.
 
+#### What is the TD error?
+
+**TD** means *temporal difference*: the difference between two guesses of the same quantity, made one step apart.
+
+- **Before the step**, your guess is Q(s,a).
+- **After the step**, you know the real reward r and where you landed, so you have a better guess: r + γ max Q(s',·). It is better because one part of it (r) is now a fact, not a guess.
+
+The TD error δ = new guess − old guess. It measures **surprise**:
+
+| δ | Meaning | Effect on Q(s,a) |
+|---|---|---|
+| δ > 0 | better than expected | goes up |
+| δ < 0 | worse than expected | goes down |
+| δ = 0 | exactly as expected | no change |
+
+**Example (MountainCar, α = 0.1, γ = 0.99).** You believe Q(s,a) = −20, and the step costs r = −1.
+
+- You land in a good state, max Q(s',·) = −15: target = −1 + 0.99 × (−15) = −15.85, so δ = **+4.15** and Q(s,a) rises to −19.585.
+- You land in a bad state, max Q(s',·) = −25: target = −1 + 0.99 × (−25) = −25.75, so δ = **−5.75** and Q(s,a) drops to −20.575.
+
+Two common confusions:
+
+- **δ is not the reward.** Here r = −1 in both cases, but δ is positive in one and negative in the other.
+- **δ is not the distance to the true Q\*.** The target uses Q(s',·), which is itself a guess (*bootstrapping*). A small δ means your guesses agree with each other on this step, not that they are correct. When Q = Q\*, δ is zero **on average**; single steps can still give δ ≠ 0 if the environment is random (slippery FrozenLake).
+
 **If the episode really ended** (`terminated`), there's no future: target = r.
 **If it was cut off** (`truncated`), the state still had a future: keep r + γ max Q(s'). Many implementations treat both the same, which is a mistake: the time limit is not part of the task (Pardo et al., *Time Limits in Reinforcement Learning*, ICML 2018). The MountainCar paper doesn't say what it does, so this is your documented choice (09).
 

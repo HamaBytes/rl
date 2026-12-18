@@ -1,141 +1,123 @@
-# Reinforcement Learning: one course, one path
+# Reinforcement learning: from zero to robots
 
-*Restructured 13 Dec 2026 around your graded MountainCar project. Reorganised 14 Dec 2026 into three part folders (chapter numbers unchanged, so references like "09b §7" still work); added 09h (research update) and 09i (taking the paper further). Nothing was deleted: earlier versions are in the repository's [archive/course/](../archive/course/) folder (2026-11-24 and 2026-12-13).*
+> **Goal:** understand RL well enough to build every practical yourself: first MountainCar, then motors, IoT nodes, robots and the security of these systems.
+> **This course contains no solution code.** It gives theory, hand calculations, build steps, checks and reference results.
+> **Weak in maths or physics?** Start with Part 0. It assumes only addition and multiplication.
 
-**What this is:** one path from "what is an environment" to "RL on a real robot", as numbered chapters in one folder. It covers your class (Chapitre 5, B. Rym: the two slide decks and the FrozenLake docx), your graded MountainCar project (ML avancée, due ~28 Dec), and the material for robotics after the exams.
-
-**How to use it:** you write all the code. Each module gives the ideas, a worked example, a code skeleton with `___` blanks, exercises and a closed-book self-check. Answers are at the very end of each module. Look at them only after you've tried.
-
-**Language:** English text, with the French terms your exam and report use in *italics*.
-
----
-
-## Chapter map (one folder per part, chapters in reading order)
-
-| Range | Folder | Part | When |
-|---|---|---|---|
-| 00-07 | [1-foundations/](1-foundations/) | Foundations and class | before the exams (7-16 Jan) |
-| 08, 09, 09a-09i | [2-mountaincar-paper/](2-mountaincar-paper/README.md) | Your graded MountainCar project, built around the paper | now, due ~28 Dec |
-| 10-15 | [3-beyond-tables/](3-beyond-tables/) | Beyond class, toward robotics | after 16 Jan |
-
-You are working on the project: follow **[ROADMAP.md](ROADMAP.md)** (day-by-day plan to submission, exams and after) and the **[project hub](2-mountaincar-paper/README.md)**.
-
----
-
-## The path
-
-### Part 1 — Foundations and class (finish before exams, 7-16 Jan)
-
-| # | Module | Class slides | Time (GUESS) | Project link (section 6 of each) |
-|---|---|---|---|---|
-| 00 | [Gymnasium: the agent-environment loop](1-foundations/00-gymnasium.md) | (tools) | 1 h | MountainCar-v0 facts, seeding |
-| 01 | [MDP, return, Bellman equations](1-foundations/01-mdp-bellman.md) | 1-21 | 2.5 h | Q* in MountainCar, horizon, why γ = 0.55 fails |
-| 02 | [Dynamic programming](1-foundations/02-dynamic-programming.md) | 22-31 | 3 h | value iteration on your grid (optional extension) |
-| 03 | [Monte Carlo](1-foundations/03-monte-carlo.md) | 32-43 | 2.5 h | why MC fails on MountainCar |
-| 04 | [Q-learning step by step](1-foundations/04-q-learning.md) | 44-57 + docx | 2.5 h | update rule, truncated vs terminated, Q ∈ [−100, 0] |
-| 05 | [The TD family: TD(0), SARSA, Expected SARSA, convergence](1-foundations/05-td-control.md) | 44-57 | 3 h | "decay" as a step-size schedule, SARSA vs Q-learning here |
-| 06 | [Evaluating an agent](1-foundations/06-evaluation.md) | docx part 3 | 2.5 h | MountainCar metrics, bootstrap CI, permutation test |
-| 07 | [Exam question bank](1-foundations/07-exam-question-bank.md) | all | 1.5 h per pass | 7 MountainCar oral questions |
-
-Also: [TP prep sheet, 25 Nov](1-foundations/07b-tp-prep-2026-11-25.md).
-
-### Part 2 — Your graded MountainCar project (due ~28 Dec)
-
-| # | Module | Time (GUESS) |
-|---|---|---|
-| 08 | [Continuous states: discretization and tile coding](2-mountaincar-paper/08-discretization-tile-coding.md) | 2.5 h |
-| 09 | [Project guide: missions, convergence limits, hypotheses](2-mountaincar-paper/09-mountaincar-project.md) | 2 h |
-| 09a | [Paper analysis and strategy](2-mountaincar-paper/09a-paper-analysis-and-strategy.md) | 1 h |
-| 09b | [Theory for the project](2-mountaincar-paper/09b-theory-for-the-project.md) | 2 h |
-| 09c | [Architecture, roadmap, evaluation plan, robotics extension](2-mountaincar-paper/09c-architecture-roadmap-evaluation.md) | 1 h, then reference |
-| 09d | [Reward shaping (improvement A)](2-mountaincar-paper/09d-reward-shaping.md) | 2 h |
-| 09e | [Related implementations (GitHub and literature)](2-mountaincar-paper/09e-related-implementations.md) | 1 h |
-| 09h | [Research update, 14 Dec: new papers, forums, GitHub](2-mountaincar-paper/09h-research-update-2026-12-14.md) | 45 min |
-| 09i | [Taking the paper to another level](2-mountaincar-paper/09i-next-level-paper.md) | 1.5 h |
-| 09f | [Report and defence](2-mountaincar-paper/09f-report-and-defence.md) | reference |
-| 09g | [Where this project can lead](2-mountaincar-paper/09g-future-path.md) | after the grade |
-
-Part 2 builds on 00, 01, 04 and 06. **Start at the [Part 2 hub](2-mountaincar-paper/README.md)**: it maps each section of the paper to the pages that teach and critique it.
-
-### Part 3 — Beyond class, toward robotics (after 16 Jan, no deadline)
-
-| # | Module | Why it matters for you |
-|---|---|---|
-| 10 | [Beyond tables: n-step, traces, function approximation](3-beyond-tables/10-beyond-tables.md) | Tile coding (your improvement B) is already step one |
-| 11 | [Deep Q-Networks (DQN)](3-beyond-tables/11-dqn.md) | First neural agent; tuned DQN settings for MountainCar exist |
-| 12 | [Policy gradients and actor-critic](3-beyond-tables/12-policy-gradients.md) | Needed for continuous actions (motors) |
-| 13 | [PPO and SAC for continuous control](3-beyond-tables/13-ppo-sac.md) | MountainCarContinuous; where TD3 really belongs |
-| 14 | [RL for real robots: sim-to-real](3-beyond-tables/14-sim-to-real.md) | Embedded policy on an ESP32; ROS 2 path |
-| 15 | [Reading list and research path](3-beyond-tables/15-reading-and-research.md) | Books, courses, papers, project ideas |
-
-Rough size for Part 3: 6 to 10 hours per module. One module every 2 to 3 weeks alongside S2 is realistic; all of it in a month is not.
-
----
-
-## MountainCar project hub
-
-Moved on 14 Dec 2026 to **[2-mountaincar-paper/README.md](2-mountaincar-paper/README.md)**, with the same content (status, reading order, mandatory vs optional, one-page plan) plus a section-by-section map of the paper.
-
----
-
-## Schedule
-
-The full day-by-day plan (project, report, exams, after) is in **[ROADMAP.md](ROADMAP.md)**. Your Command Center workbook stays the master plan for all your courses.
-
----
-
-## How every module is laid out
-
-Same order everywhere, so you always know where to look:
-
-1. **Header:** goal, what you need first, time, matching class slides.
-2. **Concepts:** the ideas and formulas, numbered sections.
-3. **Worked example:** one calculation done fully.
-4. **Code:** a skeleton with `___` blanks for you to fill.
-5. **Exercises:** E1, E2, ... by hand first, then code.
-6. **Self-check:** closed book, answer in `notes.md`.
-7. **Answers:** short answers to the exercises and self-check.
-8. **Next:** the module that follows.
-
-Modules 07 (question bank) and 15 (reading list) are reference pages and skip some of these sections. Project pages 09a-09i have no code skeletons at all: you design and write the project code yourself.
-
-Every module from 00 to 14 now ends its concepts with a **"6. Your MountainCar project"** section (added 13 Dec 2026) that applies the module to the project.
-
----
-
-## The one-line map of RL
-
-```
-Do you know the model (P, R)?
-  yes → Dynamic programming (02)
-  no  → learn from experience:
-          wait for the end of the episode → Monte Carlo (03)
-          update every step (bootstrap)   → TD: Q-learning (04), SARSA (05)
-Continuous state?            → discretize or tile-code (08, project 09b)
-Sparse reward?               → potential-based shaping (09d)
-Too many states for a table? → function approximation (10) → DQN (11)
-Continuous actions (motors)? → policy gradients (12) → PPO / SAC (13) → real robots (14)
+```mermaid
+flowchart LR
+    P0["Part 0<br/>Maths and physics"] --> P1["Part 1<br/>Foundations"]
+    P1 --> P2["Part 2<br/>MountainCar project"]
+    P1 --> P4["Part 4<br/>Embedded, IoT, robotics"]
+    P1 --> P3["Part 3<br/>Neural networks"]
+    P3 --> P4
+    P1 --> P5["Part 5<br/>Cybersecurity, your projects"]
+    P4 --> P5
 ```
 
-## Tools
+## Part 0: before everything
 
-- Parts 1 and 2: `numpy`, `gymnasium` (1.4.0, locked in `uv.lock`), `matplotlib`. Nothing else: the project's statistics (bootstrap, permutation test) need only numpy.
-- Part 3: add `torch` (from 11), then `stable-baselines3` and `gymnasium[mujoco]` (13). Your RTX 2060 desktop helps from 11 on; the laptop CPU is enough until 13.
+| # | Chapter | Question |
+|---|---|---|
+| 0a | [Maths from zero](0-prerequisites/0a-maths-for-rl.md) | what do Σ, γ, E[·] and argmax mean? |
+| 0b | [Physics and mechanics](0-prerequisites/0b-physics-mechanics.md) | what makes a car, a pendulum or a motor move? |
+| 0c | [Maths for neural networks](0-prerequisites/0c-maths-for-neural-networks.md) | gradients, matrices, Gaussians (before chapter 10) |
 
-## Notation used everywhere
+## Part 1: foundations
 
-| Symbol | Meaning |
+| # | Chapter | Question |
+|---|---|---|
+| 00 | [Gymnasium](1-foundations/00-gymnasium.md) | how does an agent talk to an environment? |
+| 01 | [Bandits](1-foundations/01-bandits.md) | one situation: which action is best? |
+| 02 | [States, Markov, MDP](1-foundations/02-states-markov-mdp.md) | what must the agent observe? |
+| 03 | [Values and Bellman](1-foundations/03-values-bellman.md) | what is a good state? |
+| 03b | [Dynamic programming](1-foundations/03b-dynamic-programming.md) | what if you know the rules of the world? |
+| 04 | [Monte Carlo](1-foundations/04-monte-carlo.md) | how do you learn from full episodes? |
+| 05 | [TD prediction](1-foundations/05-td-prediction.md) | how do you learn at each step? |
+| 06 | [SARSA and Q-learning](1-foundations/06-sarsa-q-learning.md) | how do you learn to act? |
+| 06b | [Convergence and choice](1-foundations/06b-convergence-and-choice.md) | when does it work, and which method? |
+| 07 | [Evaluation](1-foundations/07-evaluation.md) | how do you prove that it learned? |
+| 07b | [Review](1-foundations/07b-review.md) | what must you remember? |
+| 07c | [FrozenLake lab](1-foundations/07c-frozenlake-lab.md) | a first complete study |
+
+**Rule of this order (17 Dec 2026).** Each chapter lists its new words, and explains a word before it uses it:
+
+| Word | Defined in | Needed by |
+|---|---|---|
+| step size, ε-greedy, bias, variance | 01 | 04, 05, 06 |
+| Markov, return, γ | 02 | 03, 05, 08 |
+| value, Bellman | 03 | everything after |
+| bootstrapping | 03b, repeated in 05 | 05, 06, 08 |
+| TD error | 05 | 06, 11, 12 |
+
+**Old numbers, if your notes use them:** 01 → 02 and 03 · 02 → 03b · 03 → 04 · 04 → 06 · 05 → 05, 06 and 06b · 05b → 01, 02, 05 and 08 · 06 → 07 · 07 → 07b · 07b → 07c. Numbers 08 to 20 did not change. The old pages are in `archive/course/2026-12-17-before-reorder/`.
+
+## Part 2: the MountainCar project
+
+Start at the **[project hub](2-mountaincar-paper/README.md)**. Plan: **[ROADMAP](ROADMAP.md)**.
+
+## Part 3: neural networks
+
+| # | Chapter | Question |
+|---|---|---|
+| 10 | [Beyond tables](3-beyond-tables/10-beyond-tables.md) | too many states? |
+| 11 | [DQN](3-beyond-tables/11-dqn.md) | Q-learning with a network? |
+| 12 | [Policy gradients](3-beyond-tables/12-policy-gradients.md) | learn the action directly? |
+| 13 | [PPO and SAC](3-beyond-tables/13-ppo-sac.md) | which algorithm for a robot? |
+| 14 | [Sim-to-real](3-beyond-tables/14-sim-to-real.md) | why does the real robot fail? |
+| 15 | [Reading and research](3-beyond-tables/15-reading-and-research.md) | what next? |
+
+## Part 4: embedded, IoT, robotics
+
+| # | Chapter | Question |
+|---|---|---|
+| 16 | [Control and RL](4-embedded-iot-robotics/16-control-and-rl.md) | PID or RL? what does a delay do? |
+| 17 | [Policy on a microcontroller](4-embedded-iot-robotics/17-policy-on-microcontroller.md) | does it fit, and is it on time? |
+| 18 | [RL for IoT](4-embedded-iot-robotics/18-rl-for-iot.md) | which channel, how much energy? |
+| 19 | [Safe RL on hardware](4-embedded-iot-robotics/19-safe-rl-on-hardware.md) | how do you avoid breaking it? |
+| 20 | [Build projects](4-embedded-iot-robotics/20-build-projects.md) | what do you build, in which order? |
+
+## Part 5: cybersecurity and your own projects
+
+| # | Chapter | Question |
+|---|---|---|
+| 21 | [RL for cybersecurity](5-security-and-projects/21-rl-for-cybersecurity.md) | what if somebody wants your agent to fail? |
+| 22 | [From the course to your own projects](5-security-and-projects/22-from-course-to-projects.md) | how do you find, choose and finish a project? |
+
+## Shortest paths
+
+| You want | Read |
 |---|---|
-| s, a, r, s' | state, action, reward, next state |
-| π(a\|s) | policy: probability of action a in state s |
-| G_t | return from time t |
-| V(s), Q(s,a) | state value, action value |
-| α, γ, ε | learning rate, discount factor, exploration rate |
-| δ | TD error = target − current estimate |
-| `terminated` / `truncated` | episode really ended / cut off by a time limit |
+| to finish the MountainCar project | 00, 01, 02, 03, 05, 06, 07, 08, then the hub; 0a and 0b when a symbol blocks you |
+| a smart IoT node | 01, 02, 03, 05, 06, then 18, 17, 20 (project C) |
+| a motor that learns | 0b, 01, 02, 03, 05, 06, then 16, 19, 20 (project B) |
+| a walking or balancing robot | everything, in order |
+| RL for cybersecurity | 01, 02, 03, 03b, then 21; 18 (section 7) and 17 (section 9) |
+| a project that joins IoT, robotics methods and security | 01, 17, 18, 21, then 22 (project E) |
+| better study habits, today | 22, section 5 |
 
-## About sources
+## Which method?
 
-Section titles of Sutton & Barto (2nd ed., free PDF on incompleteideas.net) and David Silver's UCL lectures were checked for the old courses. Anything marked *(unverified)* or *(check)* was written from memory: check it in the source before you quote it in a report.
+```mermaid
+flowchart TD
+    A{"Do decisions change<br/>the future state?"} -- no --> B["Bandit: 01, 18"]
+    A -- yes --> C{"Do you know the model,<br/>and is it small?"}
+    C -- yes --> D["Dynamic programming: 03b"]
+    C -- no --> E{"Few states?"}
+    E -- yes --> F["Q-learning or SARSA: 06"]
+    E -- no --> G{"Continuous commands?"}
+    G -- no --> H["Tile coding or DQN: 08, 11"]
+    G -- yes --> I{"Cheap simulation?"}
+    I -- yes --> J["PPO: 13"]
+    I -- no --> K["SAC: 13"]
+```
 
-The project pages (09a-09i) separate three kinds of sources: peer-reviewed work and textbooks (evidence), official documentation (facts about tools), and GitHub repositories or blogs (implementations, self-reported numbers). Only the first two support claims in your report.
+## How to study a chapter
+
+1. Read the intuition. Say it aloud in your own words.
+2. Redo each example on paper **without** looking.
+3. Build the practical. Use the checks, one step at a time.
+4. Compare with the reference results. Explain every difference.
+5. Answer "Check yourself". Only then open the answers.
+
+**Where the numbers come from.** Results marked as reference were measured with gymnasium 1.4.0. The scripts are in [`archive/course-code/`](../archive/course-code/). They contain solutions: open them only after your own build works. Values marked "illustrative" or "estimate" are not measurements.

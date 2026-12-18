@@ -1,141 +1,126 @@
-# 14 — RL for real robots: sim-to-real
+# 14 — Sim-to-real
 
-> **Goal:** know why real robots are hard for RL, the standard toolbox for moving a policy from simulation to hardware, and a project path that uses your embedded skills.
-> **You need:** 13. **Time:** 6-10 h (more engineering judgment, less code). **Class:** not in class (after 16 Jan). Closest to your humanoid-factory goal.
-> Tool names and versions here move fast: check current docs before installing anything.
+> **Question:** why does a policy that is perfect in simulation fail on the robot, and what can you do?
+> **You need:** [0b](../0-prerequisites/0b-physics-mechanics.md), sections 6 to 8 · [13](13-ppo-sac.md).
 
----
+## 1. Why train in simulation?
 
-## 1. Concepts
-
-### 1.1 Why robots are hard for RL
-
-| Problem | What it means |
+| On the real robot | In simulation |
 |---|---|
-| Samples are expensive | A real robot runs in real time, wears out, needs resets |
-| Exploration is dangerous | Random torques break hardware or hurt people |
-| Reality gap | Simulated friction, masses, motor delays and sensors never match reality |
-| Partial observability | Sensors are noisy and miss things: the Markov property (01) breaks |
-| Reward design | Wrong rewards produce strange "solutions" (*reward hacking*) |
+| real time: 1 hour = 1 hour | much faster, many copies |
+| a fall breaks parts | a fall costs nothing |
+| someone must reset it | automatic reset |
+| the physics is true | the physics is **approximately** true |
 
-The standard answer: **train in simulation, transfer to the real robot.**
+**Definition.** The **reality gap** is the difference between the simulator and the world. A policy learns to exploit its simulator, errors included.
 
-### 1.2 Sim-to-real toolbox
+## 2. Where the gap comes from
 
-1. **Domain randomization** (Tobin et al., 2017): randomize masses, friction, motor strength, latency, sensor noise and visuals during training. The policy must work across all of them, so reality looks like "one more variation".
-2. **System identification:** measure the real robot (motor constants, delays) and set the simulator to match.
-3. **Actuator models:** learn a network mapping commands to real motor torques and put it in the sim (Hwangbo et al., *Science Robotics* 2019, ANYmal).
-4. **Teacher-student (privileged learning):** a teacher trained with perfect sim information (terrain, friction) is distilled into a student that sees only real sensors.
-5. **Massive parallel simulation:** thousands of robots on one GPU (Rudin et al., 2021).
-6. **Action smoothing and limits:** low-pass filters, action-rate penalties, torque limits; real motors don't like jerky commands.
-7. **Curriculum:** start easy (flat ground), increase difficulty as the policy improves.
+| Source | Example | First remedy |
+|---|---|---|
+| mass, inertia, friction | battery 200 g heavier | measure, then randomize |
+| motors | dead zone, less torque at high speed | motor model from tests |
+| time | 20 ms delay, jitter | simulate the delay ([16](../4-embedded-iot-robotics/16-control-and-rl.md)) |
+| sensors | noise, offset, quantization | add them in simulation |
+| contacts | slipping, bouncing | randomize friction |
 
-### 1.3 Beyond pure RL (know the names)
+## 3. The toolbox
 
-- **Imitation learning:** behaviour cloning from demonstrations, then RL fine-tuning.
-- **Model-based RL:** learn the dynamics, plan or train inside the model (Dreamer family, MBPO). Very sample-efficient.
-- **Offline RL:** learn only from a fixed dataset.
-- **Safe RL:** constrained MDPs, safety layers.
-- **Robot foundation models / vision-language-action models:** large pretrained policies fine-tuned per robot; an active research area in 2025-2026.
-
-### 1.4 Simulators (GUESS on which fits you best; verify current status)
-
-| Tool | Notes |
-|---|---|
-| MuJoCo (+ Gymnasium) | Free, accurate contacts, used in 13. Start here |
-| MuJoCo Playground / MJX | GPU-parallel MuJoCo from Google DeepMind |
-| Isaac Lab (NVIDIA) | GPU-parallel, strong for legged robots and humanoids; needs a good NVIDIA GPU (your 2060 may limit it) |
-| PyBullet | Older, simple, fine for small projects |
-| Gazebo + ROS 2 | Standard robot software stack, less for RL training |
-
-### 1.5 A project path that fits your IoT and embedded skills
-
-1. **Sim only:** Hopper or Walker2d with SB3 PPO, then your own PPO (13).
-2. **Domain randomization experiment:** Pendulum or cart-pole with random mass and friction, tested on unseen parameters. Robustness vs no randomization is a small paper-style result on its own.
-3. **Real hardware, small:** a reaction-wheel or self-balancing robot, or a Furuta pendulum, on an STM32/ESP32. Model it in MuJoCo, train in sim, deploy (a small MLP runs fine on a microcontroller).
-4. **Measure the reality gap:** sim vs real trajectories; add randomization or system ID until transfer works.
-5. **Bigger:** a small quadruped kit or low-cost arm, then humanoid simulation (`Humanoid-v5`, Isaac Lab).
-
-Step 3 is where your embedded background becomes an advantage most RL students don't have.
-
----
-
-## 2. Worked example: a reward for a self-balancing robot
-
-| Term | Sign | Purpose | How it could be hacked |
-|---|---|---|---|
-| alive bonus per step | + | stay upright | robot stays upright but never moves |
-| tilt angle² | − | stay vertical | |
-| wheel velocity² | − | don't drift away | |
-| (action − previous action)² | − | smooth motor commands | too large a weight → robot barely reacts |
-| falling (tilt beyond a limit) | − large, and `terminated` | hard failure | |
-
-Rule: every term must say *what you want*, not *how to do it*, and you list the hack before training, not after.
-
----
-
-## 3. Code: a domain-randomization wrapper for Pendulum
-
-```python
-import numpy as np
-import gymnasium as gym
-
-class RandomizePendulum(gym.Wrapper):
-    """Each reset draws a new mass and max torque around the nominal values."""
-    def __init__(self, env, mass_range=0.3, torque_range=0.2, seed=0):
-        super().__init__(env)
-        self.rng = np.random.default_rng(seed)
-        self.m0 = env.unwrapped.m
-        self.t0 = env.unwrapped.max_torque
-        self.mass_range, self.torque_range = mass_range, torque_range
-
-    def reset(self, **kwargs):
-        u = self.env.unwrapped
-        u.m = self.m0 * (1 + self.rng.uniform(-___, ___))
-        u.max_torque = self.t0 * (1 + self.rng.uniform(-___, ___))
-        return self.env.reset(**kwargs)
-
-env = RandomizePendulum(gym.make("Pendulum-v1"))
+```mermaid
+flowchart TD
+    A["1 Measure the robot<br/>system identification"] --> B["2 Correct the simulator<br/>motors, delay, noise"]
+    B --> C["3 Randomize what stays uncertain"]
+    C --> D["4 Train and test on unseen parameters"]
+    D --> E{"Works on the robot?"}
+    E -- no --> F["compare the sensor logs:<br/>simulation against real"]
+    F --> A
+    E -- yes --> G["increase speed and load slowly"]
 ```
 
-Check the attribute names on your version first (`vars(gym.make("Pendulum-v1").unwrapped)`) (on gymnasium 1.4.0 they are `m`, `l`, `g`, `max_torque`). Note that changing `max_torque` may not change the action space bounds; decide whether that matters for your test.
+| Tool | In one sentence |
+|---|---|
+| **system identification** | apply a known command, record the motion, find the parameters that reproduce it |
+| **domain randomization** | change masses, friction and delay at each episode, so that reality looks like one more variation |
+| **learned motor model** | record commands and torques, train a small network to imitate the motor |
+| **teacher-student** | a teacher sees everything in simulation; a student with real sensors imitates it |
+| **adaptation (RMA)** | a second module guesses the current conditions from recent sensor history |
 
----
+**Intuition for randomization.** If you only ever drive one car, another brake pedal surprises you. If you have driven 50 cars, a new one is no problem. But you drive none of them perfectly.
 
-## 4. Exercises
+## 4. System identification by hand
 
-**E1.** Read Tobin et al. 2017 and write a half-page summary: problem, method, result, limits.
+A motor axis with viscous friction, power off. The speed falls from 1.0 to 0.5 rad/s in 1.4 s.
 
-**E2.** Pendulum with randomized mass (±30%) and torque limit, SAC, vs plain SAC. Test both on 10 unseen parameter settings. Table: mean return ± std.
+1. Viscous friction makes the speed decay as exp(−k·t).
+2. Half remains when k × t = ln 2 = 0.693.
+3. k = 0.693 / 1.4 = **0.5 per second**
 
-**E3.** Write the reward table (like section 2) for a 2-joint arm that must reach a target point.
+One video or one encoder log gives you a parameter of your simulator.
 
-**E4.** Export a trained SB3 policy's MLP weights to a C array and run inference in plain C on your laptop: the first step toward running it on an MCU.
+## 5. Real result: randomization is not magic
 
----
+SAC on Pendulum, 15,000 steps, 5 seeds. One group trains with the nominal pendulum. The other trains with mass and length drawn within ±40%. Then both are tested on other sizes.
 
-## 5. Self-check (closed book)
+![Test return against pendulum size, with and without randomization](../assets/14-randomization.png)
+
+| Scale of mass **and** length | 0.6 | 1.0 | 1.2 | 1.4 | 1.6 |
+|---|---|---|---|---|---|
+| nominal training | −88 | −141 | −233 | −586 | −855 |
+| randomized training | −80 | −143 | −203 | −567 | −811 |
+
+**Read it:** the gain is small, and the seeds overlap. With this setup, randomization gives no clear benefit.
+
+**Why? Think about the mechanics first.** At scale 1.4 the inertia m·L² is 1.4³ ≈ **2.7** times larger. The motor torque did not change. No training gives a motor more torque. The short budget of 15,000 steps can also play a role; this test does not separate the two causes.
+
+**Rule 1.** Randomization helps against **uncertainty**. It cannot repair a robot that is too weak. Compute the required torque before you train.
+
+**Rule 2.** Wider ranges make the policy more careful, hence slower. Randomize what you could not measure, in the range you could not exclude.
+
+## 6. Design a reward for a real robot
+
+Example: a self-balancing robot.
+
+| Term | Sign | Purpose | How it can be hacked |
+|---|---|---|---|
+| alive at each step | + | stay up | stands still for ever |
+| tilt² | − | stay vertical | – |
+| speed error² | − | follow the command | – |
+| (command − previous command)² | − | smooth motors | weight too large: the robot hardly reacts |
+| fall | − large, `terminated` | avoid falls | without the alive term, it may fall early to escape the other costs |
+
+**Rule 3.** Write down how each term can be hacked **before** training.
+
+## 7. Simulators
+
+| Tool | Use it when |
+|---|---|
+| Gymnasium classic control | you learn algorithms |
+| MuJoCo | joints and contacts on a normal computer; start here |
+| MuJoCo Playground | parallel simulation on a GPU |
+| Isaac Lab | humanoids, large scale. Its documentation recommends 32 GB of RAM and 16 GB of GPU memory, more than an RTX 2060 has |
+| Gazebo + ROS 2 | you test the whole robot software, not only a policy |
+
+## 8. Build it yourself
+
+1. Train SAC on Pendulum at the nominal size. Reference: about −141.
+2. Test it, without retraining, at scales 0.6 to 1.6. Draw the curve.
+3. Change **only the mass** (then inertia and gravity torque grow in the same proportion). Predict the curve first.
+4. Add a delay of 1 step, then 2. Which hurts more: 20% more mass or 2 steps of delay?
+5. Train with the random delay. Test again.
+
+## 9. Check yourself
 
 1. Name four sources of the reality gap.
-2. Explain domain randomization in two sentences.
-3. Why train a teacher with privileged information?
-4. When would you choose SAC over PPO for a robot?
+2. Speed falls by half in 0.7 s. Friction constant k?
+3. Your policy shakes the motors at high frequency. Two remedies?
 
----
+<details><summary>Answers</summary>
 
-## 6. From your MountainCar project
+1. Any four lines of section 2.
+2. 0.693 / 0.7 ≈ 1 per second.
+3. Penalize the change of command in the reward, and limit its rate on the robot. Also check that the simulator contains the delay and the sensor noise.
+</details>
 
-- **Embedded:** your final 12 × 12 greedy policy is 144 action codes, 144 bytes. It fits on any microcontroller (ESP32, STM32) as a lookup table: a first RL-on-MCU demo with no neural network.
-- **Physical mountain car (idea, feasibility unverified):** a motorized cart on a U-shaped track with an encoder, running that table. The friction and motor limits that the simulator ignores are exactly the reality gap of section 1.1.
-- **ROS 2:** Jazzy (LTS, end of life May 2029) and Lyrical (LTS, May 2031) are the current long-term releases (endoflife.date, checked 13 Dec 2026). Wrap a robot as a Gymnasium environment; details in [09c part IV](../2-mountaincar-paper/09c-architecture-roadmap-evaluation.md) and [09g](../2-mountaincar-paper/09g-future-path.md).
+**Sources:** [Tobin et al., 2017, domain randomization](https://arxiv.org/abs/1703.06907) · [Peng et al., 2017, dynamics randomization](https://arxiv.org/abs/1710.06537) · [Hwangbo et al., 2019, learned actuator model](https://arxiv.org/abs/1901.08652) · [Kumar et al., 2021, RMA](https://arxiv.org/abs/2107.04034) · [MuJoCo Playground](https://arxiv.org/abs/2502.08844) · [Isaac Lab installation](https://isaac-sim.github.io/IsaacLab/release/3.0.0/source/setup/installation/index.html) (search summary) · results measured with Stable-Baselines3 2.9.2
 
----
-
-## Answers
-
-1. Friction, masses and inertias, motor dynamics and delays, sensor noise, contact models, visual appearance.
-2. Train across many randomized simulator parameters so the policy can't rely on any single setting. Reality then behaves like one more sample from that distribution.
-3. Learning is far easier with perfect information; the student then learns to imitate it from realistic sensors only.
-4. When samples are expensive (training on the real robot or in a slow simulator), because SAC reuses data from its replay buffer.
-
-**Next:** [15 — Reading list and research path](15-reading-and-research.md)
+**Next:** [15 — Reading list](15-reading-and-research.md), or go straight to [Part 4](../4-embedded-iot-robotics/README.md)

@@ -12,7 +12,7 @@ The original paper has one real result (a 12 × 12 grid Q-learner gets near −1
 
 | # | Contribution | Original paper | Your version | Built on |
 |---|---|---|---|---|
-| C1 | **Reproducibility audit** | Decay, budget, score, seeds undefined | Every gap filled, justified, and **tested for sensitivity** | 09a §2.2, notes.md |
+| C1 | **Reproducibility audit** | Decay, budget, score, seeds undefined | Every gap filled, justified, and **tested for sensitivity** | 09a §3, notes.md |
 | C2 | **Gap to the optimum** | "Close to −110" with no reference | Score compared to a near-optimal policy computed from the known physics | new: E9 |
 | C3 | **Measured Table III** | Qualitative "Low / Fast / Poor" | Memory in bytes, time per step, episodes to threshold, with CIs, for Q-learning vs SARSA vs Expected SARSA | 09c E7, new: E10 |
 | C4 | **Representation study** | One grid, N = 12 | N sweep, unequal x/v resolution, tile coding | 09c E3, E5, new: E11 |
@@ -48,7 +48,7 @@ The formula in D1 is one possible reading. State it as **your** choice in the re
 
 v′ = clip(v + (a − 1)·0.001 − 0.0025·cos(3x), −0.07, 0.07),  x′ = clip(x + v′, −1.2, 0.6), and v′ is set to 0 when x′ = −1.2 with v′ < 0 (left wall). The episode terminates when x′ ≥ 0.5 **and** v′ ≥ 0 (`goal_velocity = 0` by default). Checked in Gymnasium 1.4.0's `mountain_car.py`, `step()`.
 
-So you can compute a **near-optimal reference policy** by dynamic programming (value iteration, chapter [02](../1-foundations/02-dynamic-programming.md)) on a **much finer grid** than 12 × 12, using the known model. This is the "model discretization" idea of Bădică et al. (2022, see [09h](09h-research-update-2026-12-14.md)). It is a reference, not your agent: the agent stays model-free Q-learning.
+So you can compute a **near-optimal reference policy** by dynamic programming (value iteration, chapter [03b](../1-foundations/03b-dynamic-programming.md)) on a **much finer grid** than 12 × 12, using the known model. This is the "model discretization" idea of Bădică et al. (2022, see [09h](09h-research-update-2026-12-14.md)). It is a reference, not your agent: the agent stays model-free Q-learning.
 
 **E9 — Reference policy**
 
@@ -66,7 +66,7 @@ So you can compute a **near-optimal reference policy** by dynamic programming (v
 
 **Why it raises the level:** it turns "close to the threshold" into "N steps (k %) from the best possible", a real measurement. It also supports your discretization discussion: the same DP on a 12 × 12 model shows how much is lost to resolution alone, apart from learning.
 
-**Cost:** low. One script, no learning, seconds to minutes per grid. You already study value iteration in chapter 02, so it also counts as exam revision.
+**Cost:** low. One script, no learning, seconds to minutes per grid. You already study value iteration in chapter 03b, so it also revises that chapter.
 
 **Pitfalls to write about:** a cell of a coarse grid can map to itself under every action (the car moves less than one cell per step), and value iteration then reports the wrong value for it. Use a fine grid, or interpolate between cells. Check termination with the exact rule (x ≥ 0.5 and v ≥ 0), not against cell edges.
 
@@ -84,7 +84,7 @@ Replace the paper's qualitative table with measured rows, same seeds and budget 
 | Final quality | greedy eval score at the end | mean ± 95% CI |
 | Stability | standard deviation across seeds of the final score | steps |
 
-Algorithms: Q-learning, SARSA, Expected SARSA (one-line target change each, chapter [05](../1-foundations/05-td-control.md)). Run them at ε = 0.01 and ε = 0.1: the paper's claim only becomes testable when exploration is large enough for the targets to differ (09a §6.5).
+Algorithms: Q-learning, SARSA, Expected SARSA (one-line target change each, chapter [06](../1-foundations/06-sarsa-q-learning.md)). Run them at ε = 0.01 and ε = 0.1: the paper's claim only becomes testable when exploration is large enough for the targets to differ.
 
 Never report "training time" in hours like the paper does. Hours depend on the machine and on Jupyter overhead. Report episodes and environment steps, then µs/step once.
 
@@ -106,11 +106,11 @@ Report Strobel (2022)'s finding next to yours: tile coding best on reward, grid 
 | 10 training seeds per config, fixed evaluation seeds disjoint from training | single runs mislead in RL | Henderson et al. 2018 |
 | Report mean **and** interquartile mean (IQM) with 95% stratified bootstrap CIs | IQM is robust to one bad seed | Agarwal et al. 2021 |
 | Show score distributions (performance profiles or box plots), not only means | shows spread and failures | Agarwal et al. 2021 |
-| Two-config comparisons: permutation test; several at once: Holm correction | avoids "significant by chance" | 06 §1.7 |
-| State the number of evaluation episodes and that return = −steps | one metric, not two | 06 §1.6 |
-| Pre-register hypotheses in `notes.md` with dates before running | stops you fitting the story to the data | 09c §9 |
+| Two-config comparisons: permutation test; several at once: Holm correction | avoids "significant by chance" | 07 §5 |
+| State the number of evaluation episodes and that return = −steps | one metric, not two | 07 §7 |
+| Pre-register hypotheses in `notes.md` with dates before running | stops you fitting the story to the data | 09c §8 |
 
-All of this is doable in numpy, without new libraries (06 §3).
+All of this is doable in numpy, without new libraries (07 §4-5).
 
 ## 7. Reproducibility package
 
@@ -135,11 +135,11 @@ The report then states: "All code, configurations, seeds and raw results are ava
 | Section | Content | Feeds from |
 |---|---|---|
 | Abstract | Problem, the 5 contributions, 3 headline numbers with CIs | your results |
-| I. Introduction | Why MountainCar is hard (sparse reward, momentum); what the original left open; contributions C1-C5 as a list | 09b §1, 09a §2 |
-| II. Related work | Origin (Moore 1990), textbook (Sutton & Barto), closest work (Bădică et al. 2022), representation comparison (Strobel 2022), discretization theory, shaping (Ng 1999), evaluation (Henderson 2018, Agarwal 2021) | 09a §3, 09e, 09h |
+| I. Introduction | Why MountainCar is hard (sparse reward, momentum); what the original left open; contributions C1-C5 as a list | 09b §1, 09a §3 |
+| II. Related work | Origin (Moore 1990), textbook (Sutton & Barto), closest work (Bădică et al. 2022), representation comparison (Strobel 2022), discretization theory, shaping (Ng 1999), evaluation (Henderson 2018, Agarwal 2021) | 09e, 09h |
 | III. Background | MDP, Q-learning update **with α and the TD error** (the original's Eq. (1) lacks both), terminated vs truncated | 09b §1-3, 04 |
-| IV. Method | Grid and tile coding (equations, index formula), schedules D0-D3, energy potential Φ(x, v) = ½v² + (0.0025/3)·sin(3x) and the invariance theorem | 08, 09b §4-8, 09d |
-| V. Protocol | Seeds, budget, greedy evaluation, metrics, statistics, reference policy (E9) | 09c part III, this page §3, §6 |
+| IV. Method | Grid and tile coding (equations, index formula), schedules D0-D3, energy potential Φ(x, v) = ½v² + (0.0025/3)·sin(3x) and the invariance theorem | 08, 09b §4-7, 09d |
+| V. Protocol | Seeds, budget, greedy evaluation, metrics, statistics, reference policy (E9) | 09c §4-8, this page §3, §6 |
 | VI. Results | (a) Table II reproduced vs the paper; (b) decay sensitivity; (c) optimality gap; (d) measured Table III; (e) representation; (f) shaping | E1-E11 |
 | VII. Discussion | What the original got right (γ = 0.55 fails, simplicity); what was unsupported; limitations (one environment, one physics) | 09f §2 |
 | VIII. Conclusion and future work | Correct future work: DQN for discrete actions, PPO/SAC on MountainCarContinuous (not "TD3 on v0"), embedded deployment | 09g, 13 |
@@ -152,7 +152,7 @@ The report then states: "All code, configurations, seeds and raw results are ava
 |---|---|---|
 | 1 — needed for the grade | E0-E4 of 09c, the statistics standard (§6), the report (09f) | by 23 Dec, as in the roadmap |
 | 2 — cheap, high value | E9 reference policy (a few hours), E8 on 2 configs, measured memory and µs/step | 24-26 Dec margin, if Tier 1 is done |
-| 3 — after the grade | E5-E7 in full, E10, E11, the full reproducibility package, rewriting as a 6-page paper | January, after the exams |
+| 3 — after the grade | E5-E7 in full, E10, E11, the full reproducibility package, rewriting as a 6-page paper | January |
 
 **Do not** let Tier 2 eat the report time. A rigorous Tier 1 already beats the original paper.
 

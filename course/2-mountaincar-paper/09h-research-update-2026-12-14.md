@@ -8,9 +8,9 @@
 
 ## 1. Answer first
 
-1. **No paper citing Chavali et al. (2022) was found.** That suggests nobody has reproduced or extended it, which leaves the gap open for your upgraded version ([09i](09i-next-level-paper.md)). Confirm it with Google Scholar's "Cited by" and Semantic Scholar before you write it in the report.
+1. **Few papers cite Chavali et al. (2022), and none found so far reproduces it.** Checked on 17 Dec 2026: Crossref counts 3 citations, Semantic Scholar 5. In the citation contexts that could be read, the paper is only mentioned in passing. This corrects the version of 14 Dec, which said that nobody cites it. The gap stays open for your upgraded version ([09i](09i-next-level-paper.md)).
 2. **A closer peer paper exists from the same year:** Bădică, Bădică, Ivanović and Logofătu, *Experiments with Solving Mountain Car Problem Using State Discretization and Q-Learning*, ACIIDS 2022 (Springer LNCS/LNAI), DOI 10.1007/978-3-031-21743-2_12. It combines **model** discretization with Q-learning to derive a control policy. This is the paper to compare against in your *État de l'art*, much more than the paper's own references.
-3. **A thesis compares the three representations on MountainCar-v0:** Strobel (2022), HAW Hamburg (in German). According to its abstract, tile coding is best (solved under a greedy policy in about 1,000 episodes), DQN is second and slightly better than discretization on reward, but **discretization is clearly the most stable** in training and testing. That is direct support for your H-B (tile coding) and an honest counterpoint: the grid wins on stability.
+3. **A thesis compares three representations on MountainCar-v0:** Strobel (2022), HAW Hamburg, in German, read in full on 17 Dec. 10 runs per method. Grid of 19 × 15 cells, α = 0.1, 10,000 episodes: mean test reward −145.9. Tile coding, 7 tilings of 14 × 14: above −110 after about 1,000 episodes. DQN: −134.3. **The grid is the most stable of the three.** This supports H-B and gives an honest counterpoint. One error in the thesis: it says that the reward at the goal is 0; in Gymnasium 1.4.0 it is −1.
 4. **Forums show the same 5 bugs again and again.** Each one becomes a test or a check in your code (section 3).
 
 ## 2. New literature (add to 09a §3 and 09e §3)
@@ -18,9 +18,9 @@
 | Work | What it does | Relevance to your paper | How much was read |
 |---|---|---|---|
 | Bădică A., Bădică C., Ivanović M., Logofătu D. (2022). *Experiments with Solving Mountain Car Problem Using State Discretization and Q-Learning*. ACIIDS 2022, Springer. DOI 10.1007/978-3-031-21743-2_12 | Simulates the Mountain Car model numerically, then derives a control policy with model discretization + Q-learning | Same problem, same method family, same year, peer-reviewed. Cite it as the closest related work | Abstract and citation block only; full text is paywalled |
-| Strobel S. (2022). *Vergleich verschiedener Verfahren zur Lösung des MountainCar-v0 Problems*. HAW Hamburg. autosys.informatik.haw-hamburg.de/papers/2022StrobelSebastian.pdf | Discretization vs tile coding vs DQN on MountainCar-v0, hyperparameters tuned by several tests | Ranking (tiles > DQN > grid on reward; grid most stable) is a prediction you can test with seeds | Abstract and first sections; German |
+| Strobel S. (2022). *Vergleich verschiedener Verfahren zur Lösung des MountainCar-v0 Problems*. HAW Hamburg. autosys.informatik.haw-hamburg.de/papers/2022StrobelSebastian.pdf | Discretization vs tile coding vs DQN on MountainCar-v0, hyperparameters tuned by several tests | Ranking (tiles > DQN > grid on reward; grid most stable) is a prediction you can test with seeds | Read in full (17 Dec); German |
 | arXiv 2307.04841, *Loss Dynamics of Temporal Difference Reinforcement Learning* | Uses a policy trained by tabular ε-greedy Q-learning on MountainCar-v0 with ε = 0.1, γ = 0.99, step size 0.01 | An independent set of tabular settings near the paper's α | Search snippet only |
-| arXiv 2401.15196, *Regularized Q-Learning with Linear Function Approximation* | Reports MountainCar returns, noting the return lies in [−200, 0] because of the 200-step cap | Confirms the metric bounds you state in 09b §10 | Search snippet only |
+| arXiv 2401.15196, *Regularized Q-Learning with Linear Function Approximation* | Reports MountainCar returns, noting the return lies in [−200, 0] because of the 200-step cap | Confirms the metric bounds you state in 09b §9 | Search snippet only |
 | Belamfedel Alaoui & Saoud (2024), arXiv 2406.01548 | Discretization with symbolic abstractions and bounds on Q | Already in 09a; appeared again: the main recent theory on how to discretize | Already listed in 09a |
 | Wikipedia, *Mountain car problem* | History and standard formulation (Moore 1990) | A pointer to the origin, never a source to cite | Overview |
 
@@ -32,10 +32,10 @@ Source: an r/reinforcementlearning thread (Apr 2024, "Reward function for Mounta
 
 | # | Bug seen on the forum | Check in your code (write it as a test or an assert) | Course page |
 |---|---|---|---|
-| 1 | ε "decayed" with a function whose result was never assigned, so ε stayed constant | Log ε every episode (your CSV already has an `epsilon` column) and assert it changes when decay < 1 | 04, 09c §4 |
-| 2 | Target used the wrong next-state value instead of max over actions of Q(s′, ·) | Hand-check one update on a 2-state toy table | 04 §1.4 |
-| 3 | γ too low (0.95 called "very low"): a solved run needs about 100 steps, so the flag's value fades | Your H2 (γ = 0.55) is the extreme case; compute γ^100 for 0.95 and 0.99 in the report | 01 E6, 09b §8 |
-| 4 | Q initialised far above the real return scale, so the agent kept exploring forever | You use zero init on purpose (optimistic but bounded): explain it, and run the pessimistic ablation of 09a §4.2 | 04, 09a §4.2 |
+| 1 | ε "decayed" with a function whose result was never assigned, so ε stayed constant | Log ε every episode (your CSV already has an `epsilon` column) and assert it changes when decay < 1 | 06 §8, 09c §3 |
+| 2 | Target used the wrong next-state value instead of max over actions of Q(s′, ·) | Hand-check one update on a 2-state toy table | 06 §5 |
+| 3 | γ too low (0.95 called "very low"): a solved run needs about 100 steps, so the flag's value fades | Your H2 (γ = 0.55) is the extreme case; compute γ^100 for 0.95 and 0.99 in the report | 02 §6, 09b §2 |
+| 4 | Q initialised far above the real return scale, so the agent kept exploring forever | You use zero init on purpose (optimistic but bounded): explain it, and run the pessimistic ablation (start at −100) of 09b §6 | 06 §6, 09b §6 |
 | 5 | Too few episodes: about 20,000 episodes to reach the flag "pretty consistently", still not "solved" | Matches your 5k / 20k runs and hypothesis H0 (budget) | 09, 09c E2 |
 
 Forum data point worth quoting carefully: a commenter says a solved agent scores between about −80 and −100 per episode. Treat it as an order of magnitude for the best achievable score, not as a measured optimum.
@@ -65,9 +65,9 @@ Same rule as 09e: compare design choices with these, never put their numbers nex
 
 ## 6. Exercises
 
-1. Search Google Scholar for the paper's exact title and note the "Cited by" count with today's date. If it is 0, write one sentence for the report: "To our knowledge, no reproduction of [Chavali et al.] has been published."
+1. Open Google Scholar's "Cited by" for the paper and look for a reproduction. If you find none, write: "To our knowledge, no reproduction of [Chavali et al.] has been published", with the date of your search.
 2. Add the 5 forum checks of section 3 to your test list in `notes.md`, each with the test name you will give it.
-3. Read Strobel (2022) §1-2 with a translator, and write down its tile-coding settings (tilings, tiles, α) to compare with yours in E5.
+3. Compare the tile-coding settings of Strobel (7 tilings of 14 × 14, α = 0.1 / 7) with yours in E5.
 
 ## References
 
