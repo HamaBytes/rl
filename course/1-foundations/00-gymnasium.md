@@ -1,213 +1,133 @@
 # 00 — Gymnasium: the agent-environment loop
 
-> **Goal:** understand the agent-environment loop well enough to write `random_agent.py` for MountainCar on your own.
-> **You need:** Python, numpy. **Time:** about 1 h. **Class:** tools used in every TP.
-> Environment names checked against gymnasium 1.4.0, the version in this lab.
+> **Question:** how does an agent talk to an environment in code?
+> **You need:** Python, numpy. New to maths or physics? Read [0a](../0-prerequisites/0a-maths-for-rl.md) and [0b](../0-prerequisites/0b-physics-mechanics.md) first. **Facts checked on:** gymnasium 1.4.0, the version locked in `uv.lock`.
 
----
+## 1. The loop
 
-## 1. Concepts
+**Definition.** Reinforcement learning (RL) = an agent learns, by trial and error, which actions collect the most reward.
 
-### 1.1 The loop
-
-Every RL problem is the same loop:
-
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant E as Environment
+    E->>A: reset() gives the first observation
+    loop until terminated or truncated
+        A->>E: step(action)
+        E->>A: observation, reward, terminated, truncated, info
+    end
 ```
-        action
-  Agent ────────► Environment
-    ▲                  │
-    └── observation, reward ◄─┘
-```
 
-1. The agent looks at the **observation** (what it can see of the state).
-2. It picks an **action**.
-3. The environment moves forward one timestep and returns a new observation and a **reward**.
-4. Repeat until the episode ends.
+**Rule 1.** Every Gymnasium environment has the same interface. One loop works for FrozenLake, MountainCar or a simulated robot.
 
-Gymnasium gives every environment the same interface, so the same loop works for FrozenLake, MountainCar or a simulated robot.
-
-### 1.2 The five functions you need
-
-| Function | What it does | Returns |
+| Call | What it does | Returns |
 |---|---|---|
-| `gymnasium.make(id, render_mode=...)` | Creates an environment by name, e.g. `"MountainCar-v0"` | the env |
-| `env.reset(seed=...)` | Starts a new episode | `(observation, info)` |
-| `env.step(action)` | Advances one timestep | `(observation, reward, terminated, truncated, info)` |
-| `env.render()` | Shows the current state | depends on `render_mode` |
-| `env.close()` | Closes windows, frees resources | nothing |
+| `gym.make(id, render_mode=None)` | creates the environment | `env` |
+| `env.reset(seed=None)` | starts an episode | `(observation, info)` |
+| `env.step(action)` | advances one step | `(observation, reward, terminated, truncated, info)` |
+| `env.close()` | frees resources | nothing |
 
-The five values from `step()`:
+## 2. The two ways an episode ends
 
-1. **observation:** the new state data.
-2. **reward:** feedback for that step.
-3. **terminated:** `True` if the episode reached a *natural* end (goal reached, hole, crash).
-4. **truncated:** `True` if the episode was *cut off from outside*, usually by a step limit.
-5. **info:** a dict of debugging details. Usually ignored.
+**Rule 2.** `terminated` = the task itself ended. `truncated` = something outside the task cut it, usually a step limit.
 
-> **Remember:** `terminated` vs `truncated` is how you tell "reached the flag" apart from "ran out of time". It changes the learning target later (module 04, section 1.4).
+```mermaid
+flowchart TD
+    S["step(action)"] --> Q1{"Did the task end?<br/>goal, hole, crash"}
+    Q1 -- yes --> T["terminated = True<br/>no future reward"]
+    Q1 -- no --> Q2{"Step limit reached?"}
+    Q2 -- yes --> U["truncated = True<br/>the state still had a future"]
+    Q2 -- no --> C["continue the episode"]
+```
 
-**Render modes:** `"human"` opens a window (slow, only to watch). `"rgb_array"` returns pixels (for videos). `None`, the default, has no graphics and is the fastest: **use it for training.**
+| In MountainCar-v0 | Flag |
+|---|---|
+| the car reaches the flag | `terminated` |
+| 200 steps pass without the flag | `truncated` |
 
-### 1.3 Spaces: the shape of actions and observations
+**Why it matters.** The agent must treat the two cases differently ([05](05-td-prediction.md), section 4).
 
-`env.action_space` says which actions are allowed; `env.observation_space` says what observations look like. Useful methods: `.sample()` (a random valid value) and `.contains(x)`.
+## 3. Spaces
+
+**Rule 3.** A table with one row per state needs countable states. `Discrete` is countable, `Box` is not.
 
 | Space | Meaning | Example |
 |---|---|---|
-| `Discrete(n)` | one integer in {0, ..., n−1} | FrozenLake squares, MountainCar actions |
-| `Box(low, high, shape)` | bounded array of real numbers | MountainCar position and velocity, pixels |
-| `MultiBinary(n)` | array of on/off switches | |
-| `MultiDiscrete([...])` | several discrete choices | |
+| `Discrete(n)` | one integer in 0 … n−1 | FrozenLake squares, MountainCar actions |
+| `Box(low, high, shape)` | real numbers within bounds | MountainCar position and velocity |
+| `MultiDiscrete([...])` | several discrete choices | a gamepad |
+| `MultiBinary(n)` | n on/off switches | a relay board |
 
-Composite spaces (`Dict`, `Tuple`, ...) exist; you won't need them for a while.
+## 4. Environments used in this course
 
-What your own machine printed for MountainCar:
+Values read from the registry with `gym.spec(id)`.
 
+| ID | States | Actions | Step limit | Reward threshold |
+|---|---|---|---|---|
+| `FrozenLake-v1` (4×4) | 16 | 4 | 100 | 0.70 |
+| `CliffWalking-v1` | 48 | 4 | none | none |
+| `CartPole-v1` | 4 real numbers | 2 | 500 | 475 |
+| `MountainCar-v0` | 2 real numbers | 3 | 200 | −110 |
+| `MountainCarContinuous-v0` | 2 real numbers | 1 real number | 999 | 90 |
+| `Pendulum-v1` | 3 real numbers | 1 real number | 200 | none |
+
+Robot locomotion uses MuJoCo: `Hopper-v5`, `Walker2d-v5`, `Ant-v5`, `Humanoid-v5` (extra install).
+
+## 5. Wrappers
+
+**Rule 4.** A wrapper changes an environment without editing its code. Wrappers stack.
+
+```mermaid
+flowchart LR
+    A[Agent] <--> T["TimeLimit<br/>sets truncated"] <--> O["OrderEnforcing<br/>reset before step"] <--> P["PassiveEnvChecker<br/>checks your actions"] <--> E["MountainCarEnv<br/>the physics"]
 ```
-Box([-1.2  -0.07], [0.6  0.07], (2,), float32)   # observation_space: position, velocity
-Discrete(3)                                        # action_space: left, nothing, right
-```
 
-A Q-table needs *countable* rows. `Discrete` is countable; `Box` is not. Module 08 solves that gap.
+This is the real stack printed by `print(gym.make("MountainCar-v0"))`. `env.unwrapped` gives the innermost environment.
 
-### 1.4 Wrappers
+## 6. Build it yourself: one random episode (CartPole-v1)
 
-A wrapper changes how an environment behaves (observations, rewards, actions) without editing its code. They stack.
-
-- **`TimeLimit`:** sets `truncated=True` after a maximum number of steps.
-- **`FlattenObservation`:** turns a multi-dimensional observation into a 1D array.
-- **`ClipAction` / `RescaleAction`:** keep continuous actions inside legal bounds.
-
-`env.unwrapped` gives you the original environment under all the layers (module 02 uses it to read FrozenLake's model).
-
-> **Checked on gymnasium 1.4.0:** `gym.make("MountainCar-v0")` comes wrapped in `TimeLimit` with **200 steps**.
-
-### 1.5 Environment families
-
-| Family | Exact IDs in gymnasium 1.4.0 | Type |
+| Step | Do | Detail that people forget |
 |---|---|---|
-| Toy Text | `FrozenLake-v1`, `Taxi-v4`, `CliffWalking-v1`, `Blackjack-v1` | small and discrete: tabular-friendly (Part 1) |
-| Classic Control | `CartPole-v1`, `MountainCar-v0`, `Pendulum-v1`, `Acrobot-v1` | simple physics (Parts 2-3) |
-| Box2D | `LunarLander-v3`, `BipedalWalker-v3`, `CarRacing-v3` | 2D physics, extra install |
-| MuJoCo | `Hopper-v5`, `Ant-v5`, `Humanoid-v5` | robot locomotion (module 13), extra install |
-| Atari | via the Arcade Learning Environment | games from pixels |
+| 1 | make the environment | no `render_mode`: it is the fastest, use it to train |
+| 2 | seed the action space | random actions have their own generator |
+| 3 | reset once with a seed | it fixes the start state |
+| 4 | repeat: choose, step, add the reward | keep the five returned values apart |
+| 5 | stop when `terminated or truncated` | either flag ends the episode |
 
-Robotics road: Toy Text → Classic Control → MuJoCo.
+**Check your build.** With seed 42 for both generators, the first episode lasts **30** steps on gymnasium 1.4.0. Over 1,000 random episodes the mean is **21.9**. That mean is the baseline to beat.
 
-Later, not now: **vector environments** (`SyncVectorEnv`, `AsyncVectorEnv`) run several copies at once; libraries like Stable-Baselines3 and CleanRL sit on top of Gymnasium. In Parts 1 and 2 you write everything by hand, on purpose.
+## 7. Traps
 
----
+| Trap | Effect | Rule |
+|---|---|---|
+| `while not terminated` | the loop ignores the time limit | stop on `terminated or truncated` |
+| `render_mode="human"` during training | very slow | render only to watch |
+| `reset(seed=0)` every episode | the same start state forever | seed the first `reset` only |
+| seeding only `reset` | `action_space.sample()` still differs between runs | also call `env.action_space.seed(...)` |
 
-## 2. Worked example: one CartPole episode
+## 8. Robotics link
 
-The official example uses CartPole, so you adapt it yourself for MountainCar.
+A real robot fits the same interface: `step()` sends a motor command, waits one control period, then reads the sensors. `reset()` puts the robot back at its start pose. A fall sets `terminated`; the end of a timed trial sets `truncated`.
 
-```python
-import gymnasium as gym
+## 9. Exercises
 
-env = gym.make("CartPole-v1", render_mode="human")
-observation, info = env.reset(seed=42)
+1. Write the loop for MountainCar-v0 with random actions, 10 episodes. What total reward do you get each time?
+2. Which environments of section 4 fit directly in a table with one row per state?
+3. A drone's battery timer ends a training flight after 60 s. Is it `terminated` or `truncated`?
 
-episode_over = False
-total_reward = 0.0
-while not episode_over:
-    action = env.action_space.sample()          # random valid action
-    observation, reward, terminated, truncated, info = env.step(action)
-    total_reward += reward
-    episode_over = terminated or truncated
+<details><summary>Answers</summary>
 
-print(f"Episode finished! Total reward: {total_reward}")
-env.close()
-```
+1. −200 each time. In a check with 2,000 random episodes, the flag was reached **0** times; the furthest position was −0.156.
+2. FrozenLake (16 × 4) and CliffWalking (48 × 4). The others have real-valued states.
+3. `truncated` if the timer is only a training convenience. `terminated` if running out of battery is part of the task.
+</details>
 
-Line by line: `reset` gives the first observation; each `step` returns the five values; the loop stops on **either** a natural end **or** the time limit.
+## Cheat sheet
 
-> **Setup note:** `render_mode="human"` needs pygame. If it complains, run `uv add "gymnasium[classic-control]"` from `rl-lab/`. For training, leave `render_mode` out.
+- `reset` → 2 values. `step` → 5 values.
+- `terminated` = real end. `truncated` = cut from outside.
+- `Discrete` → table. `Box` → discretize ([08](../2-mountaincar-paper/08-discretization-tile-coding.md)) or approximate ([10](../3-beyond-tables/10-beyond-tables.md)).
 
----
+**Sources:** gymnasium 1.4.0 source code and registry, read locally · [Gymnasium documentation](https://gymnasium.farama.org/)
 
-## 3. Code: `random_agent.py` for MountainCar
-
-```python
-import gymnasium as gym
-import numpy as np
-
-env = gym.make("___")                     # no render_mode: fast
-n_episodes = 10
-returns = []
-
-for ep in range(n_episodes):
-    obs, info = env.reset(seed=___)        # a different, recorded seed per episode
-    done, total = False, 0.0
-    while not done:
-        action = ___                       # random valid action
-        obs, reward, terminated, truncated, info = env.step(action)
-        total += ___
-        done = ___ or ___
-    returns.append(total)
-    print(ep, total, "reached flag" if ___ else "time limit")
-
-print("mean return:", np.mean(returns))
-env.close()
-```
-
----
-
-## 4. Exercises
-
-**E1.** Run the CartPole example, then change it to run 10 episodes and print each total.
-
-**E2.** Fill in `random_agent.py`. Run it. What return do you get on every episode? Did the car ever reach the flag?
-
-**E3.** Print `env.observation_space.low`, `.high` and `env.action_space.n` for `FrozenLake-v1` and `MountainCar-v0`. Which one could you store directly in a table?
-
-**E4.** Print `env.spec.max_episode_steps` for MountainCar-v0, FrozenLake-v1 and CartPole-v1.
-
----
-
-## 5. Self-check (closed book, in `notes.md`)
-
-1. What does `reset()` return? What does `step()` return?
-2. Difference between `terminated` and `truncated`? Give a MountainCar example of each.
-3. Which `render_mode` do you use for training, and why?
-4. MountainCar's action space is `Discrete(3)`. What are the three actions?
-5. Its observation space is a `Box` of shape `(2,)`. What are the two numbers?
-6. Why can't a Q-table use MountainCar observations directly?
-7. MountainCar has a 200-step limit and gives −1 per step. What total reward does an agent get if it never reaches the flag?
-8. Why does a seed matter in a scientific report?
-
----
-
-## 6. Your MountainCar project
-
-MountainCar-v0 facts you will use every day (Gymnasium docs and registration, checked 13 Dec 2026):
-
-| Item | Value |
-|---|---|
-| Observation | [position ∈ [−1.2, 0.6], velocity ∈ [−0.07, 0.07]] |
-| Actions | 0 push left, 1 no push, 2 push right |
-| Reward | −1 every step |
-| Start | position uniform in [−0.6, −0.4], velocity 0 (the paper's "0.521" is wrong) |
-| `terminated` | position ≥ 0.5 (the flag) |
-| `truncated` | 200 steps (`max_episode_steps=200`) |
-| Reward threshold | −110 (`reward_threshold=-110.0`); Gym calls the task solved at a mean of −110 over 100 consecutive episodes |
-
-Seeding for reproducible runs: `reset(seed=...)` once at the start of a run, then `reset()` without a seed. The random agent always scores −200: it never reaches the flag in 200 steps. Theory: [09b §1](../2-mountaincar-paper/09b-theory-for-the-project.md).
-
----
-
-## Answers
-
-- **E2:** −200 every time; a random agent essentially never reaches the flag (the engine is weaker than gravity, see module 01, section 1.6).
-- **E3:** FrozenLake: `Discrete(16)` observations, `Discrete(4)` actions, so a 16×4 table works directly. MountainCar: a `Box`, so it doesn't.
-- **E4:** 200 for MountainCar-v0, 100 for FrozenLake-v1 (4×4), 500 for CartPole-v1 (checked on gymnasium 1.4.0).
-- **Self-check 1:** `reset()` → `(observation, info)`. `step()` → `(observation, reward, terminated, truncated, info)`.
-- **Self-check 2:** terminated = the car reached the flag (position ≥ 0.5). Truncated = the 200-step limit hit first.
-- **Self-check 3:** `None`: no drawing, so training runs much faster.
-- **Self-check 4:** 0 = push left, 1 = no push, 2 = push right.
-- **Self-check 5:** position in [−1.2, 0.6] and velocity in [−0.07, 0.07].
-- **Self-check 6:** they are continuous; there are infinitely many possible rows.
-- **Self-check 7:** −200.
-- **Self-check 8:** RL is random; a seed makes a run reproducible, and several seeds show whether a result is luck.
-
-**Next:** [01 — MDP, return, Bellman equations](01-mdp-bellman.md)
+**Next:** [01 — Bandits: learning with a single situation](01-bandits.md)

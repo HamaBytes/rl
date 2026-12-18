@@ -1,127 +1,132 @@
-# 10 — Beyond tables: n-step returns, eligibility traces, function approximation
+# 10 — Beyond tables
 
-> **Goal:** bridge tabular RL and deep RL: the n-step trade-off, the idea of traces, and replacing the table with a function.
-> **You need:** Part 1, and 08 (tile coding, which isn't repeated here). **Time:** 6-10 h. **Class:** not in class (after 16 Jan).
-> **Reading:** Sutton & Barto ch. 7, 9, 10, 11.3 (deadly triad), 12; David Silver, lecture 6.
+> **Question:** what do you do when there are too many states for a table?
+> **You need:** [06](../1-foundations/06-sarsa-q-learning.md), [08](../2-mountaincar-paper/08-discretization-tile-coding.md). **Maths:** [0c](../0-prerequisites/0c-maths-for-neural-networks.md), sections 1, 2 and 4.
 
----
+## 1. How far should you look before learning?
 
-## 1. Concepts
-
-### 1.1 n-step returns: between TD(0) and Monte Carlo
+**Intuition.** You judge a restaurant. One-step learning: judge after the first bite and trust your old opinion for the rest. Monte Carlo: judge only after the dessert. The **n-step** method waits for n bites.
 
 ```
-G_(t:t+n) = r_(t+1) + γ r_(t+2) + … + γ^(n−1) r_(t+n) + γ^n V(s_(t+n))
+target = r1 + γ·r2 + … + γ^(n−1)·rn  +  γ^n · V(state after n steps)
+         └──── n real rewards ────┘     └── old guess for the rest ──┘
 ```
 
-- n = 1 → TD(0). n = ∞ (to the end) → Monte Carlo.
-- Larger n: less bias, more variance. Middle values (n = 4 to 8) often learn fastest.
+| n | Name | Bias | Variance |
+|---|---|---|---|
+| 1 | TD(0) | high: trusts a guess a lot | low |
+| 4 to 8 | n-step | medium | medium |
+| whole episode | Monte Carlo | none | high |
 
-The same trade-off returns as GAE's λ in PPO (13). Understanding it here makes 13 much easier.
+**Example.** Rewards −1, −1, −1, γ = 0.9, V(s1) = −4, V(s3) = −5.
 
-### 1.2 Eligibility traces and TD(λ) (know the idea)
+- n = 1: −1 + 0.9 × (−4) = **−4.6**
+- n = 3: −1 − 0.9 − 0.81 + 0.729 × (−5) = −2.71 − 3.645 = **−6.355**
 
-Instead of choosing one n, average all n-step returns with weights (1−λ)λ^(n−1). Implemented with a trace e(s) that remembers recently visited states:
+The second target contains three facts and only 73% of a guess.
 
-```
-δ = r + γV(s') − V(s);   e(s) ← e(s) + 1;   for all s: V(s) ← V(s) + α δ e(s);   e ← γλ e
-```
+**Reference result.** Random walk with 19 states, first 10 episodes, 50 seeds, best α for each n:
 
-λ = 0 → TD(0); λ = 1 → close to MC.
+| n | 1 | 2 | 4 | 8 | 16 |
+|---|---|---|---|---|---|
+| error | 0.346 | 0.281 | **0.270** | 0.282 | 0.315 |
 
-### 1.3 Function approximation
+**Rule 1.** A middle n is often best. The same compromise returns as λ in PPO ([13](13-ppo-sac.md)).
 
-When states are continuous or too many (images, joint angles), replace the table with a parametrized function V̂(s; w) or Q̂(s, a; w).
+## 2. Eligibility traces
 
-**Semi-gradient TD update:**
+**Intuition.** Something good happens. Who deserves the credit? The states you visited recently, and the most recent ones most. Each state leaves a **footprint** that fades with time.
 
-```
-w ← w + α [ r + γ Q̂(s', a'; w) − Q̂(s, a; w) ] ∇_w Q̂(s, a; w)
-```
+1. Visit a state: its footprint grows by 1.
+2. Compute the surprise δ.
+3. Correct **every** state by α × δ × its footprint.
+4. Multiply all footprints by γ × λ.
 
-"Semi" because we don't differentiate through the target, which also depends on w.
+λ = 0 gives one-step TD. λ = 1 is close to Monte Carlo.
 
-**Linear case:** Q̂(s,a;w) = w_a · φ(s), with features φ (tile coding, polynomials, RBFs). Then ∇ = φ(s).
+## 3. Replace the table by a function
 
-### 1.4 The deadly triad (S&B ch. 11)
+**Intuition.** A table is a phone book: one line per person, and no line for a stranger. A function is a rule such as "taller people weigh more". It answers for people it never met. This is **generalization**.
 
-**Function approximation + bootstrapping + off-policy** together can diverge. Q-learning with a neural network has all three. DQN's tricks (11) exist to tame exactly this.
-
----
-
-## 2. Worked example: 1-step vs 3-step target
-
-Rewards −1, −1, −1 over three steps, γ = 0.9, current estimates V(s₁) = −4, V(s₃) = −5.
-
-- 1-step: −1 + 0.9 × (−4) = **−4.6** (relies heavily on one estimate)
-- 3-step: −1 − 0.9 − 0.81 + 0.729 × (−5) = −2.71 − 3.645 = **−6.355** (more real rewards, less weight on an estimate)
-
----
-
-## 3. Code: linear semi-gradient SARSA on CartPole
-
-```python
-import numpy as np, gymnasium as gym
-
-env = gym.make("CartPole-v1")
-obs_dim, nA = env.observation_space.shape[0], env.action_space.n
-
-def features(obs):
-    # Simple start: bias + raw obs + squares. Later: RBF or tile coding.
-    return np.concatenate([[1.0], obs, obs ** 2])
-
-d = len(features(np.zeros(obs_dim)))
-W = np.zeros((nA, d))
-
-def q_values(obs):
-    return W @ ___
-
-def choose(obs, eps, rng):
-    if rng.random() < eps:
-        return int(rng.integers(nA))
-    return int(np.argmax(q_values(obs)))
-
-# inside the loop:
-# delta = r + gamma * q_values(obs2)[a2] * (not terminated) - q_values(obs)[a]
-# W[a] += alpha * delta * ___
+```mermaid
+flowchart TD
+    Q{"How many states?"} -- "few, countable" --> T["table"]
+    Q -- "2 to 4 real numbers" --> TC["tile coding"]
+    Q -- "many sensors, images" --> N["neural network"]
 ```
 
----
+**Linear function.** Describe the state by features φ, for example [1, position, velocity]. Give each feature a weight:
 
-## 4. Exercises
+```
+Q(s, a) = w1·φ1 + w2·φ2 + w3·φ3
+```
 
-**E1.** n-step SARSA on CliffWalking for n = 1, 2, 4, 8. Plot the reward curve for each. Which n learns fastest?
+**Update**, the line of [0a](../0-prerequisites/0a-maths-for-rl.md), section 8, shared between weights:
 
-**E2.** Linear SARSA on CartPole with the features above. It will likely plateau low. Then try RBF features (`sklearn.kernel_approximation.RBFSampler` on standardized observations). Report the best average episode length.
+```
+each weight ← weight + α · δ · its feature
+```
 
-**E3.** Tile-coded Q-learning on MountainCar (08, section 1.4): compare with your best single grid from the project.
+A feature that was 0 did not take part in the decision, so its weight does not move. Tile coding is this formula with features equal to 0 or 1.
 
-**E4.** In 5 lines: why can't tabular Q-learning handle a camera image as state?
+**Example.** Features [1, 0.5], weights [2, 4], target 6, α = 0.1:
 
----
+1. Guess: 2 × 1 + 4 × 0.5 = 4
+2. δ = 6 − 4 = 2
+3. Weights: 2 + 0.1 × 2 × 1 = **2.2**, and 4 + 0.1 × 2 × 0.5 = **4.1**
+4. New guess: 2.2 + 2.05 = **4.25**, closer to 6
 
-## 5. Self-check (closed book)
+**Why "semi-gradient"?** The target also contains a guess that depends on the weights. We ignore that dependence and treat the target as a fixed number.
 
-1. What do n = 1 and n = ∞ correspond to?
-2. What is the deadly triad?
-3. Why "semi-gradient"?
-4. For a linear Q̂, what is the gradient?
+## 4. The deadly triad
 
----
+**Rule 2.** Three ingredients together can make the values explode:
 
-## 6. From your MountainCar project
+| Ingredient | What it means |
+|---|---|
+| function approximation | changing one state changes its neighbours |
+| bootstrapping | the target contains a guess |
+| off-policy learning | you learn about another behaviour than the one you execute |
 
-- Your improvement B (tile coding) is already **linear function approximation**: you did the first step of this module in the project ([08 §1.5](../2-mountaincar-paper/08-discretization-tile-coding.md)).
-- Sutton & Barto chapter 10 also studies n-step semi-gradient Sarsa on Mountain Car; a natural follow-up is n-step Q-learning on your harness ([09g #3](../2-mountaincar-paper/09g-future-path.md)). Check the exact figure numbers in the book before quoting.
+**Intuition.** A microphone in front of its own loudspeaker. The error enters, gets amplified, and comes back. Q-learning with a neural network has all three. Chapter [11](11-dqn.md) adds the brakes.
 
----
+## 5. Real result: a linear agent is limited
 
-## Answers
+Linear SARSA on CartPole, 1,000 episodes, 15 features (a constant, the 4 scaled sensors, and their products):
 
-- **E4:** an 84×84 grayscale image has 256^7056 possible values; you'll never see the same one twice, so a table can't generalize. You need a function that maps similar images to similar values.
-- **Self-check 1:** TD(0) and Monte Carlo.
-- **Self-check 2:** function approximation + bootstrapping + off-policy learning, which together can diverge.
-- **Self-check 3:** the target depends on w too, but it's treated as a constant; only the prediction is differentiated.
-- **Self-check 4:** the feature vector φ(s).
+| Seed | First 100 episodes | Last 100 episodes |
+|---|---|---|
+| 0 | 19 steps | 55 |
+| 1 | 23 | 99 |
+| 2 | 19 | 48 |
+
+**Read it:** it learns, but it stays far from the maximum of 500. These features, with this budget, are not enough.
+
+## 6. Build it yourself
+
+1. Update only: reproduce the example of section 3 (4 → 4.25).
+2. n-step prediction on the 19-state random walk, with n = 1, 4, 16. Check that n = 4 wins.
+3. Linear SARSA on CartPole. Scale the sensors first, so that every feature has a size near 1.
+
+**Trap.** Without scaling, a large feature dominates the update and the weights can diverge.
+
+## 7. Robotics link
+
+A joint angle, a speed and a current are real numbers. A robot never sees exactly the same state twice, so generalization is not optional. Tile coding is still a strong choice for 2 to 4 sensors on a microcontroller.
+
+## 8. Check yourself
+
+1. What are the two extreme values of n called?
+2. Why can a table not use camera images as states?
+3. Which ingredient of the triad does SARSA remove?
+
+<details><summary>Answers</summary>
+
+1. TD(0) for n = 1, Monte Carlo for the whole episode.
+2. Almost every image is new, so almost every line of the table stays empty.
+3. Off-policy learning: SARSA learns about the policy it executes.
+</details>
+
+**Sources:** [Sutton & Barto](http://incompleteideas.net/book/the-book-2nd.html), chapters 7, 9, 10, 11.3 and 12 · results measured on gymnasium 1.4.0
 
 **Next:** [11 — Deep Q-Networks](11-dqn.md)

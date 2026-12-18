@@ -1,161 +1,174 @@
 # 08 — Continuous states: discretization and tile coding
 
-> **Goal:** turn MountainCar's continuous state into something a table can use, understand what that costs, and know the classic better answer (tile coding).
-> **You need:** 00, 01 (section 1.6), 04. **Time:** about 2.5 h. **Class:** not in slides; core of your graded project.
-> **Reading:** Sutton & Barto 9.5.3 *Coarse Coding*, 9.5.4 *Tile Coding*, then 10.1 *Episodic Semi-gradient Control*: Example 10.1 is Mountain Car with semi-gradient Sarsa and 8 tilings (confirmed by search on 13 Dec 2026; check the exact wording in the PDF before quoting).
+> **Question:** how do you fit a continuous state into a table, and what does it cost?
+> **You need:** [02](../1-foundations/02-states-markov-mdp.md) (Markov), [05](../1-foundations/05-td-prediction.md) (bootstrapping), [06](../1-foundations/06-sarsa-q-learning.md) (Q-table). **Maths:** [0a](../0-prerequisites/0a-maths-for-rl.md), section 7 (floor, clip).
+> **Project rule:** you write the project code. This page gives rules, numbers and tests, not the solution.
 
----
+## 1. The problem
 
-## 1. Concepts
+**Rule 1.** A table needs a finite number of rows. MountainCar's position and velocity are real numbers, so you must group them.
 
-### 1.1 The problem
-
-MountainCar's observation is [position, velocity], with position ∈ [−1.2, 0.6] and velocity ∈ [−0.07, 0.07]. Infinitely many values, so you **can't** have one row per state.
-
-### 1.2 Discretization (the paper's "tabular discretization")
-
-Cut each dimension into a fixed number of **bins**, like squares on a chessboard:
-
-```
-velocity
-  0.07 ┌───┬───┬───┬───┐
-       ├───┼───┼───┼───┤
-       │   │ ● │   │   │   ● = the car's (position, velocity)
-       ├───┼───┼───┼───┤       falls in cell (column 1, row 2)
- -0.07 └───┴───┴───┴───┘
-     -1.2              0.6   position
+```mermaid
+flowchart LR
+    O["observation<br/>(−0.5, 0.02)"] --> R{"representation"}
+    R -- "one grid" --> G["1 active cell<br/>(4, 7)"]
+    R -- "n shifted grids" --> T["n active tiles"]
+    G --> Q["Q(s,a) = value of the cell"]
+    T --> S["Q(s,a) = sum of the n tile weights"]
 ```
 
-N bins for position and M for velocity give N × M discrete states, so the Q-table has shape **(N, M, 3)**.
+![One grid with one active cell, next to four shifted tilings with four active tiles](../assets/08-grid-vs-tiles.png)
 
-For one dimension: find *what fraction of the range* the value is at, multiply by the number of bins, round down. Watch the top edge: the maximum value must give index N − 1, not N.
-
-### 1.3 The trade-offs
-
-| Fewer bins (coarse) | More bins (fine) |
-|---|---|
-| each cell visited often, learns fast | each cell visited rarely, learns slowly |
-| big cells mix very different states (**aliasing**, non-Markov) | small cells are nearly Markov |
-| policy may be too crude to swing up well | policy can be precise |
-| **generalizes**: one update covers a big region | **no generalization** between neighbouring cells |
-
-There is a **sweet spot**, and it depends on how many training episodes you allow. That's a testable, quantitative hypothesis (09).
-
-**Non-Markov cells.** Two different (p, v) in the same cell can have different futures. TD bootstraps from cell values, so aliasing errors spread (05, E7). This is also why the tabular convergence guarantee (05, section 1.6) no longer strictly applies.
-
-**Curse of dimensionality.** N bins per dimension and d dimensions give N^d cells. MountainCar has d = 2: fine. A robot arm with d = 12 at 20 bins has about 4·10¹⁵ cells: impossible. That's the honest reason tabular methods don't scale to robotics.
-
-**Uniform vs non-uniform bins.** Velocity is tiny (±0.07) and often near 0; position spans 1.8. Equal bin counts for both may not be ideal. The paper uses N = 12 per dimension, but its §IV.A also describes rounding position to 0.1 and velocity to 0.01, which would give about 19 × 15 cells: the two descriptions contradict each other ([09a §2.2](09a-paper-analysis-and-strategy.md)).
-
-### 1.4 Tile coding: the classic better answer
-
-Instead of **one** grid, use **several** grids (*tilings*), each **shifted** by a fraction of a cell:
+## 2. One grid: the index formula
 
 ```
-tiling 1:  |----|----|----|
-tiling 2:    |----|----|----|        (shifted)
-tiling 3:      |----|----|----|      (shifted more)
-             ●
+index = floor( (x − low) / (high − low) · N ),  then limited to 0 … N − 1
 ```
 
-- A state activates **one tile per tiling**: with 8 tilings, 8 active tiles.
-- Q(s,a) = **sum** of the weights of the active tiles for action a.
-- Update: every active tile's weight moves toward the target, usually with step size α / (number of tilings).
+- **low, high**: bounds of the variable. **N**: number of bins.
+- **floor**: round down. The limit matters for x = high, which would give index N, outside the table.
 
-Why it's better than one fine grid:
-- **Generalization:** nearby states share some tiles, so learning in one spot helps its neighbours.
-- **Resolution:** the overlapping shifted tilings separate states more finely than any single tiling.
-- **Cost:** still a few lookups and additions.
+**Example.** Position −0.5, N = 12, bounds [−1.2, 0.6]:
 
-Vocabulary shift: with tile coding Q is no longer a table but a **linear function** of binary features. The update becomes a **semi-gradient** update (10), and the tabular guarantee no longer applies as-is.
+1. Distance from the bottom: −0.5 + 1.2 = 0.7
+2. Fraction of the range: 0.7 / 1.8 = 0.3889
+3. Times 12: 4.667
+4. Round down: **cell 4**
 
-### 1.5 Tile coding in practice (your improvement B)
+Velocity 0.02: (0.02 + 0.07) / 0.14 × 12 = 7.71, so **cell 7**. Meaning: the car is in cell (4, 7), the blue square above.
 
-| Detail | What to do | Why |
+| Grid | Cells | Q-values (× 3 actions) |
 |---|---|---|
-| Offsets | shift tiling i by i/n of a tile width; Sutton & Barto §9.5.4 recommend different shifts per dimension (asymmetric) | identical diagonal shifts create diagonal artefacts |
-| Coverage | a shifted tiling needs m + 1 tiles per dimension | the shift pushes the last tile past the boundary |
-| Step size | each active weight moves by (α / n) · δ | n tiles are active; the total change stays like one table |
-| Memory | n · (m + 1)² · 3 weights; 8 tilings of 8 × 8 give 1,944 (the 12 × 12 table: 432) | report it in the comparison |
-| α must be retuned | with α / 8, the paper's α = 0.008 would barely learn | give grid and tiles the same α sweep, so the comparison is fair |
-| **1 tiling, no offset = the grid** | same indices, same updates | your best unit test, and it isolates "number of tilings" as the only change |
+| 12 × 12 | 144 | 432 |
+| 20 × 20 | 400 | 1,200 |
+| 40 × 40 | 1,600 | 4,800 |
 
-Full explanation: [09b §5](09b-theory-for-the-project.md).
+## 3. Coarse or fine?
 
----
+| | Few large cells | Many small cells |
+|---|---|---|
+| visits per cell | many: learns fast | few: learns slowly |
+| precision | low | high |
+| mixes different states (*aliasing*) | a lot | little |
+| shares learning between neighbours | yes, inside the cell | no |
 
-## 2. Worked example: one bin index
+**Rule 2.** The best N depends on the training budget. This is hypothesis H1 of the project.
 
-10 bins for position over [−1.2, 0.6].
+**Rule 3.** A cell is not a Markov state. The real state (x, v) is Markov, but the cell number hides where you are inside the cell.
 
-- Bin width = (0.6 − (−1.2)) / 10 = **0.18**.
-- Position −0.5: fraction = (−0.5 + 1.2) / 1.8 = 0.389; × 10 = 3.89; round down → bin **3**.
-- Check: bin 3 covers [−1.2 + 3×0.18, −1.2 + 4×0.18) = [−0.66, −0.48). −0.5 is inside. ✓
+**Example.** 12 × 12 grid. Two cars are in cell (4, 6). Both push right.
 
----
+| | Car A | Car B |
+|---|---|---|
+| real state | x = −0.59, v = 0.001 | x = −0.46, v = 0.011 |
+| what the agent sees | cell (4, 6) | cell (4, 6) |
+| after one push | x = −0.5875 | x = −0.4485 |
+| next position cell | **4** | **5** |
 
-## 3. Code: `discretize()` (Mission 2: write and test it alone, before any Q-learning)
+Same cell, same action, different futures. The previous cell gives a clue: a car that just came from cell 3 is probably near the left edge. The past helps, so the cell is not Markov ([02](../1-foundations/02-states-markov-mdp.md), section 2).
 
-```python
-import numpy as np
+| Consequence | Explained in |
+|---|---|
+| the stored value is an average of different situations, wrong for each one | [05](../1-foundations/05-td-prediction.md), section 7 |
+| bootstrapping copies this error into the neighbouring cells | [05](../1-foundations/05-td-prediction.md), section 7 |
+| the convergence guarantee to Q\* does not apply | [06b](../1-foundations/06b-convergence-and-choice.md), section 3 |
 
-LOW  = np.array([-1.2, -0.07])
-HIGH = np.array([ 0.6,  0.07])
+**Repairs:** smaller cells, or tile coding (section 4).
 
-def discretize(obs, n_bins):
-    """obs: array [position, velocity]; n_bins: array [N, M]. Returns a tuple (i, j)."""
-    ratio = (obs - ___) / (___ - ___)          # fraction of the range, in [0, 1]
-    idx = (ratio * ___).astype(int)            # round down
-    idx = np.clip(idx, 0, ___ - 1)             # the top edge must not give N
-    return tuple(idx)
+**Test it on your grid.** For one cell and one action, group the next cells by the **previous** cell. If the groups differ clearly, the cell is not Markov. Different next cells alone prove nothing: a random world does that too.
 
-# hand-checked tests (fill in the expected values from the exercises)
-n = np.array([10, 20])
-assert discretize(np.array([-0.5, 0.0]), n)[0] == ___
-assert discretize(np.array([ 0.6, 0.0]), n)[0] == ___
-assert discretize(np.array([-1.2, -0.07]), n) == (___, ___)
+**Rule 4.** Most cells are never used at first. With 500 random episodes, only **26 of 144** cells are visited, and 6 cells receive 90% of the visits.
 
-# Q-table: Q = np.zeros((N, M, 3)); read with Q[discretize(obs, n)]
+![Cells of a 12 by 12 grid visited by a random agent](../assets/08-random-coverage.png)
+
+**Read it:** the random agent stays at the bottom of the valley. The cells that lead to the flag (right side, positive speed) are never seen.
+
+## 4. Tile coding
+
+**Idea.** Ask several coarse maps, each shifted a little, and add their answers. Neighbours share most tiles, so they share learning. The shifts still tell them apart.
+
+| Step | Rule |
+|---|---|
+| activate | each tiling gives exactly one active tile, so n tilings give n |
+| read | Q(s,a) = sum of the n active weights |
+| update | each active weight moves by (α/n)·δ |
+
+**Why α/n?** All n weights move together. Dividing by n makes the total change α·δ, as with one table.
+
+**Example.** n = 8, α = 0.4, δ = −2. Each weight moves by 0.05 × (−2) = −0.1. The sum moves by 8 × (−0.1) = **−0.8** = α·δ.
+
+**Shifts.** Sutton & Barto (section 9.5.4) recommend displacement (1, 3) in two dimensions and n ≥ 8 (a power of 2, at least 4 × the number of dimensions).
+
+- Tiling i moves by i·(1, 3)/n of a tile. In one dimension a shift of a full tile changes nothing, so only the remainder counts.
+- With the simple shift (1, 1), the generalization shows diagonal artefacts.
+
+**Memory.** Shifted tilings need one extra tile per dimension to cover the edges:
+
+```
+weights = n · (m + 1)² · 3          n tilings of m × m tiles, 3 actions
 ```
 
-Using `tuple(idx)` lets you index the 3D table directly: `Q[i, j]` gives the 3 action values.
+8 tilings of 8 × 8: 8 × 81 × 3 = **1,944** weights, against 432 for the 12 × 12 table.
 
----
+**Rule 5.** Tile coding is no longer a table. It is linear function approximation ([10](../3-beyond-tables/10-beyond-tables.md)).
 
-## 4. Exercises
+**Rule 6 (best unit test).** One tiling with no shift must give exactly the same result as the plain grid.
 
-**E1 (by hand).** 10 position bins. Which bin does position 0.6 fall in? And −1.2? Velocity 0.01 with 20 velocity bins?
+## 5. Grid or tiles?
 
-**E2.** In one sentence each: what happens with 2 bins per dimension? With 1,000?
+| Question | One grid | Tile coding |
+|---|---|---|
+| simplest to explain | yes | no |
+| learns from neighbours | no | yes |
+| convergence theory | guaranteed only for Markov cells | none for off-policy Q-learning in general |
+| evidence on MountainCar-v0 (Strobel, 2022; 10 runs, 10,000 episodes) | mean test reward −145.9 | above −110, solved after about 1,000 episodes |
 
-**E3.** With 20 × 20 bins and 3 actions, how many Q-values are there? With 40 × 40? If an episode visits at most 200 cells, what is the minimum number of episodes before every cell could have been visited once? Why will the real number be much higher?
+Strobel's grid has 19 × 15 cells and its tile coder 7 tilings of 14 × 14. Details in [09h](09h-research-update-2026-12-14.md).
 
-**E4.** Draw the 2D state space by hand and sketch where the car spends most of its time early in training. Which cells will stay empty?
+## 6. Your tests before any training
 
-**E5.** 8 tilings of 8 × 8 tiles: how many weights per action? Compare with one 64 × 64 grid. Which has more parameters, and which generalizes more?
+1. Lowest corner → (0, 0). Highest corner → (N−1, N−1).
+2. (−0.5, 0.02) with 12 bins → (4, 7).
+3. Tile coder: always n active tiles, all indices inside the table.
+4. Two very close states share most tiles; two distant states share none.
+5. One tiling without shift = grid, on thousands of random states.
 
-**E6.** Explain in 3 sentences, to your professor, why tile coding is *function approximation* even though it's built from grids.
+## 7. Traps
 
----
+| Trap | Effect |
+|---|---|
+| no limit on the top edge | index error exactly when the car is fastest |
+| `int()` instead of `floor` on negative numbers | rounds toward 0: wrong cell |
+| α not divided by n | effective step n times too large: divergence |
+| same α for grid and tiles | unfair comparison: tune both with the same effort |
 
-## 5. Self-check (closed book)
+## 8. Robotics link
 
-1. Why can't you use MountainCar's raw observation as a table row?
-2. Write the bin-index formula for one dimension, including the edge case.
-3. Coarse vs fine bins: two advantages of each.
-4. Why are discretized states non-Markov, and why does that matter for TD?
-5. Why does tile coding generalize better than one fine grid?
-6. Why is the update step α / n per active tile, and what does tile coding with one tiling reduce to?
+- Grids die with dimensions: 20 bins on 12 joint variables give 20¹² ≈ 4 × 10¹⁵ cells.
+- Tile coding costs n lookups and additions, with no multiplication in the read. It suits small microcontrollers.
 
----
+## 9. Exercises
 
-## Answers
+1. 10 position bins: which bin holds −0.5? And 0.6?
+2. 20 velocity bins: which bin holds 0.01?
+3. 8 tilings of 8 × 8 against one 64 × 64 grid: count the weights per action, ignoring the extra edge tiles.
+4. Which cells stay empty for ever, even for a perfect agent?
 
-- **E1:** 0.6 → 10 × 1.0 = 10, clipped to **9**. −1.2 → **0**. Velocity 0.01: width 0.007, (0.01 + 0.07)/0.007 ≈ 11.43 → **11**.
-- **E2:** 2 bins: cells too coarse, aliasing so strong the agent can't tell when to switch direction. 1,000 bins: a million cells, almost never revisited, so nothing generalizes and learning crawls.
-- **E3:** 400 cells → 1,200 Q-values; 1,600 cells → 4,800. Minimum 2 and 8 episodes. Far more in reality: visits concentrate near the start (E4) and repeat the same cells.
-- **E4:** early on the car oscillates near the valley bottom (position around −0.5, small velocities); high-speed cells and the far right stay empty.
-- **E5:** 8 × 64 = 512 per action vs 4,096. The single grid has more parameters; tile coding generalizes more (overlapping tiles).
-- **Self-check 4:** one cell mixes states with different futures; TD copies the cell's value into its targets, so errors spread instead of averaging out.
+<details><summary>Answers</summary>
 
-**Next:** [09 — MountainCar project guide](09-mountaincar-project.md)
+1. 0.7/1.8 × 10 = 3.89 → 3. And 0.6 → 10, limited to 9.
+2. 0.08/0.14 × 20 = 11.43 → 11.
+3. 512 against 4,096. The tiles use 8 times less memory and share learning.
+4. Combinations the physics forbids, such as high speed to the right at the far left wall.
+</details>
+
+## Cheat sheet
+
+- Index = floor(fraction × N), then limit.
+- Coarse = fast and crude. Fine = slow and precise.
+- n tilings → n active tiles → sum to read, α/n to update.
+- One tiling = the grid.
+
+**Sources:** [Sutton & Barto](http://incompleteideas.net/book/the-book-2nd.html), sections 9.5.3, 9.5.4 and Example 10.1 · [Strobel, 2022](https://autosys.informatik.haw-hamburg.de/papers/2022StrobelSebastian.pdf) · coverage measured on gymnasium 1.4.0
+
+**Next:** [09 — Project guide](09-mountaincar-project.md)

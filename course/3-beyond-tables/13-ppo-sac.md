@@ -1,136 +1,128 @@
-# 13 — PPO and SAC for continuous control
+# 13 — PPO and SAC
 
-> **Goal:** understand and use the two algorithms behind most robot policies you'll read about: PPO (on-policy) and SAC (off-policy).
-> **You need:** 10, 11, 12. **Time:** 6-10 h, plus training time. **Class:** not in class (after 16 Jan).
-> **Papers:** Schulman et al., 2017, *Proximal Policy Optimization Algorithms*; Haarnoja et al., 2018, *Soft Actor-Critic*.
+> **Question:** which two algorithms train most simulated robots, and which one should you pick?
+> **You need:** [11](11-dqn.md), [12](12-policy-gradients.md). **Maths:** [0c](../0-prerequisites/0c-maths-for-neural-networks.md), sections 6 to 8.
 
----
+## 1. PPO: take small, safe steps
 
-## 1. Concepts
+**Problem.** The data comes from the **old** policy. If the new policy becomes very different, the data no longer describes it. One big step can ruin everything.
 
-### 1.1 PPO: Proximal Policy Optimization
-
-Problem with plain actor-critic: one big gradient step can wreck the policy. PPO limits how far the new policy moves from the one that collected the data.
+**Intuition.** You adjust a shower. Small turns, wait, check. A big turn burns you.
 
 ```
-ratio  r_t(θ) = π_θ(a_t|s_t) / π_θ_old(a_t|s_t)
-L_clip = E[ min( r_t A_t ,  clip(r_t, 1−ε, 1+ε) A_t ) ]      (maximize; ε ≈ 0.2)
+ratio = new probability of the action / old probability
 ```
 
-**GAE** (Generalized Advantage Estimation):
+- ratio 1: no change. ratio 1.2: 20% more likely.
+
+**Rule 1.** PPO stops rewarding changes beyond ±20%.
 
 ```
-δ_t = r_t + γV(s_(t+1)) − V(s_t)
-A_t = Σ_l (γλ)^l δ_(t+l),   λ ≈ 0.95
+objective = min( ratio × A ,  clip(ratio, 0.8, 1.2) × A )          A = advantage
 ```
 
-λ is the n-step / TD(λ) trade-off from 10: λ = 0 → one-step TD advantage, λ = 1 → Monte Carlo.
+![PPO objective for a good action and for a bad action](../assets/13-ppo-clip.png)
 
-**Loop:** collect N steps with π_old (often many parallel envs) → compute GAE → several epochs of mini-batch updates on L_clip + value loss − entropy bonus → repeat.
+**Read it:** for a good action, the blue line becomes flat after 1.2. No gain, so no reason to go further. For a bad action, it is flat below 0.8.
 
-Why robotics likes PPO: stable, simple, and it scales to thousands of parallel simulated robots on a GPU. Most legged-robot locomotion results train with PPO.
+| Case | Without clip | With clip | PPO keeps |
+|---|---|---|---|
+| good action, A = +2, ratio 1.5 | 3.0 | 2.4 | **2.4** |
+| bad action, A = −1, ratio 0.5 | −0.5 | −0.8 | **−0.8** |
 
-### 1.2 SAC: Soft Actor-Critic
+### GAE: how far should the advantage look?
 
-Off-policy (replay buffer, like DQN), so far more sample-efficient. Maximizes reward **plus entropy**:
+It is the choice of [10](10-beyond-tables.md), section 1, as a knob λ. Compute it backward:
 
 ```
-J = E[ Σ_t r_t + α H(π(·|s_t)) ]
+δ = r + γ·V(next) − V(now)
+A = δ + γ·λ·(A of the next step)
 ```
 
-The entropy term keeps exploration alive and makes policies robust. α is often tuned automatically.
+λ = 0 trusts the critic. λ = 1 trusts the real rewards. The usual value is 0.95.
 
-- **Twin Q-networks**, take the min: fights overestimation, like Double DQN (11).
-- Target: y = r + γ(1−d) [ min_i Q_targ,i(s', a') − α log π(a'|s') ], with a' ~ π(·|s').
-- **Tanh-squashed Gaussian** policy so actions stay in bounds.
-- Reparameterization: a = tanh(μ + σ·ε), ε ~ N(0,1), so gradients flow through the sample.
+**Example.** δ = 1 then δ = 2 (last step), γ = 0.99, λ = 0.95. Last: A = 2. First: 1 + 0.9405 × 2 = **2.88**.
 
-### 1.3 Which one? (rule of thumb)
+### The PPO loop
 
-- Cheap, massively parallel simulation → **PPO**.
-- Expensive samples (real robot, slow simulator) → **SAC**.
-
----
-
-## 2. Worked example: what the PPO clip does (ε = 0.2)
-
-- Good action, A = +2, new ratio 1.5: min(1.5 × 2, 1.2 × 2) = **2.4**. The gain is capped: no incentive to push the ratio past 1.2.
-- Bad action, A = −1, new ratio 0.5: min(0.5 × (−1), 0.8 × (−1)) = min(−0.5, −0.8) = **−0.8**. The objective stops rewarding pushing its probability below 0.8× the old one.
-
----
-
-## 3. Code
-
-**Using solid implementations first (Stable-Baselines3):**
-
-```bash
-uv add "stable-baselines3[extra]" "gymnasium[mujoco]"
+```mermaid
+flowchart LR
+    C["collect 1,000+ steps<br/>with the current policy"] --> G["advantages<br/>GAE"]
+    G --> U["several passes<br/>of clipped updates"]
+    U --> T["throw the data away"]
+    T --> C
 ```
 
-```python
-import gymnasium as gym
-from stable_baselines3 import PPO, SAC
+## 2. SAC: reuse everything, stay curious
 
-env = gym.make("Pendulum-v1")
-model = SAC("MlpPolicy", env, verbose=1, seed=0)
-model.learn(total_timesteps=___)
-model.save("sac_pendulum")
+| Idea | Why |
+|---|---|
+| replay buffer, as in DQN | each real second of robot time is used many times |
+| entropy bonus | the robot keeps several good solutions open |
+| two critics, keep the **smaller** value | against overestimation |
+| tanh at the output | the command respects the motor limit |
+
+```
+goal = reward + (temperature × entropy)
 ```
 
-MuJoCo environments in gymnasium 1.x: `HalfCheetah-v5`, `Hopper-v5`, `Walker2d-v5`, `Ant-v5`, `Humanoid-v5`. Confirm with `[k for k in gym.registry if "v5" in k]`.
+- **temperature**: the price of curiosity. Most libraries adjust it automatically.
 
-**Your own PPO (outline, one update):**
+## 3. Which one?
 
-```python
-# 1. rollout: for t in range(n_steps): store obs, action, logp_old, reward, done, value
-# 2. GAE (backwards):
-#    delta  = r[t] + gamma * V[t+1] * (1 - done[t]) - V[t]
-#    adv[t] = delta + gamma * lam * (1 - done[t]) * adv[t+1]
-#    returns = adv + V
-# 3. for epoch in range(n_epochs): for minibatch:
-#    ratio   = torch.exp(new_logp - ___)
-#    pg_loss = -torch.min(ratio * adv, torch.clamp(ratio, 1 - clip, 1 + clip) * ___).mean()
-#    v_loss  = ((V_pred - returns) ** 2).mean()
-#    loss    = pg_loss + 0.5 * v_loss - ent_coef * entropy.mean()
+```mermaid
+flowchart TD
+    Q{"Is one step of experience cheap?"} -- "yes: fast simulator,<br/>many copies" --> P["PPO"]
+    Q -- "no: real robot,<br/>slow simulator" --> S["SAC"]
+    S --> D{"Discrete actions?"}
+    D -- yes --> N["DQN or PPO"]
+    D -- no --> K["SAC or TD3"]
 ```
 
-Read one clean implementation end to end: CleanRL's `ppo_continuous_action.py` and `sac_continuous_action.py`. Each is one file, a few hundred lines.
+| | PPO | SAC |
+|---|---|---|
+| data | used for one round, then thrown away | reused from a buffer |
+| samples needed | many | fewer |
+| settings | forgiving | more sensitive to reward scale |
+| typical use | legged robots with thousands of parallel simulations | learning with few samples |
 
----
+## 4. Reference result
 
-## 4. Exercises
+SAC on Pendulum-v1, 15,000 steps, two hidden layers of 64, 5 seeds: mean test return about **−141**. Training and tests took about 8 minutes per seed for two agents, on this machine's CPU.
 
-**E1.** SB3 PPO vs SAC on Pendulum-v1, 3 seeds each, same number of environment steps (e.g. 50k). Plot episodic return vs steps. Which is more sample-efficient?
+Pendulum returns are negative costs: 0 is perfect. A return near −140 means it swings up and stays up. The remaining cost comes from the swing-up itself.
 
-**E2.** Same on `HalfCheetah-v5` (use the RTX 2060 desktop; budget a few hours per run, GUESS). Record a video with `gymnasium.wrappers.RecordVideo`.
+## 5. Build it yourself
 
-**E3.** Write your own PPO for discrete CartPole, using CleanRL as a guide without copying. Then switch to a Gaussian policy for Pendulum.
+1. **Use before you build.** Train SAC from Stable-Baselines3 on Pendulum. Watch a video. Check that you get about −140.
+2. Change one thing: 5,000 steps instead of 15,000. Predict first.
+3. Build GAE alone. Check the example of section 1 (2.88).
+4. Build the clipped objective alone. Check the two lines of the table.
+5. Only then build full PPO on CartPole, with 5 seeds.
 
-**E4.** Sensitivity: PPO with clip ε ∈ {0.1, 0.2, 0.3} on one env, 3 seeds. One table, using the method of 06.
+| Trap | Effect |
+|---|---|
+| advantages not normalized | the step size depends on the reward scale |
+| the old probability is recomputed after the update | the ratio is always 1 and nothing is clipped |
+| a time-out treated as a real end | the critic learns wrong values |
 
----
+## 6. Link with the paper
 
-## 5. Self-check (closed book)
+The paper proposes "TD3" for MountainCar-v0. TD3 needs continuous actions, so it belongs to `MountainCarContinuous-v0`. That environment costs 0.1 × action² per step and gives +100 at the flag. An agent can learn to do nothing, because it avoids the cost and never finds the +100.
 
-1. What does the PPO clip prevent?
-2. What does λ in GAE trade off?
-3. Why does SAC use two Q-networks?
-4. PPO and SAC: on-policy or off-policy? Consequence for sample efficiency?
+## 7. Check yourself
 
----
+1. Ratio 1.1, A = +3, limit 0.2. Objective?
+2. Why does SAC need fewer samples than PPO?
+3. You have one real robot and no simulator. PPO or SAC?
 
-## 6. From your MountainCar project
+<details><summary>Answers</summary>
 
-- The paper lists TD3 as future work for MountainCar-v0, but TD3 (Fujimoto et al., 2018) is for **continuous** actions. Its natural place is MountainCarContinuous-v0, with SAC as the other candidate ([09a §2.2](../2-mountaincar-paper/09a-paper-analysis-and-strategy.md), item 11).
-- This is extension 6 in [09g](../2-mountaincar-paper/09g-future-path.md): your first step from the graded project toward motor control.
+1. 3.3: the ratio is inside the limit, so nothing is clipped.
+2. It reuses old experience from the buffer.
+3. SAC, with strong safety limits ([19](../4-embedded-iot-robotics/19-safe-rl-on-hardware.md)).
+</details>
 
----
+**Sources:** [PPO](https://arxiv.org/abs/1707.06347) · [GAE](https://arxiv.org/abs/1506.02438) · [SAC](https://arxiv.org/abs/1801.01290), [SAC with automatic temperature](https://arxiv.org/abs/1812.05905) · [TD3](https://arxiv.org/abs/1802.09477) · [Rudin et al., parallel simulation](https://arxiv.org/abs/2109.11978)
 
-## Answers
-
-1. Updates that move too far from the data-collecting policy, which make the advantage estimates invalid and can collapse performance.
-2. Bias vs variance in the advantage (TD vs Monte Carlo).
-3. The min of two estimates reduces overestimation.
-4. PPO on-policy (throws data away after each update, needs more samples); SAC off-policy (replay buffer, fewer samples).
-
-**Next:** [14 — RL for real robots](14-sim-to-real.md)
+**Next:** [14 — Sim-to-real](14-sim-to-real.md)

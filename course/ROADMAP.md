@@ -1,121 +1,60 @@
-# Complete roadmap: MountainCar project, exams, and after
+# Roadmap
 
-*Written Sun 13 Dec 2026, 16:30 (Tunis). Times are estimates for you writing all the code yourself: adjust them after day 1. The project deadline (~28 Dec) and solo/group are still to be confirmed with Mme Ben Smida.*
+*Rewritten on 17 Dec 2026. The date of 28 Dec is still to be confirmed with Mme Ben Smida. Durations are estimates.*
 
-## The big picture
+```mermaid
+flowchart LR
+    A["17-19 Dec<br/>agent + tests"] --> B["20-21 Dec<br/>Table II runs"]
+    B --> C["22-23 Dec<br/>H1, H2, H3: verdicts"]
+    C --> D["24-26 Dec<br/>report"]
+    D --> E["27 Dec<br/>margin"]
+    E --> F["28 Dec<br/>submit"]
+    F --> G["then Parts 3, 4, 5"]
+```
 
-| Phase | Dates | Goal | Chapters |
+## Phase 1: the project
+
+Already further than this? Skip to your stage. The results folder contains one training CSV, from 9 Dec.
+
+| Dates | Do | Read | Finished when |
 |---|---|---|---|
-| 1. Build | Sun 13 - Wed 16 Dec | your own agent, tested; Table II reproduced; shaping and tile coding implemented | 04, 08, 09, 09b, 09c, 09d |
-| 2. Experiment and analyse | Thu 17 - Fri 18 Dec | all runs done, figures, statistics, hypotheses accepted or rejected | 06, 09c part III |
-| 3. Write | Sat 19 - Wed 23 Dec | the 9-section report in French | 09f, 09a, 09e |
-| 4. Margin and oral | Thu 24 - Sun 27 Dec | buffer, oral practice, final PDF; optional Tier 2 of 09i | 09f §3, 07, 09i |
-| 5. Submit | ~Mon 28 Dec | code + PDF | 09f §4 checklist |
-| 6. Exams | 29 Dec - 16 Jan | class content, closed book | 00-07 |
-| 7. After | from 17 Jan | robotics path, project extensions, upgraded paper (09i Tier 3) | 10-15, 09g, 09i |
+| Thu 17 | concepts in the new order: one situation, then states, then values | [01](1-foundations/01-bandits.md), [02](1-foundations/02-states-markov-mdp.md), [03](1-foundations/03-values-bellman.md) | you answer their exercises without looking |
+| Fri 18 | TD and Q-learning; then grid, agent, training loop, CSV | [05](1-foundations/05-td-prediction.md), [06](1-foundations/06-sarsa-q-learning.md), [08](2-mountaincar-paper/08-discretization-tile-coding.md) §1-3 | the tests pass; 5,000 episodes leave −200 |
+| Sat 19 | write your choices (decay, score, budget, seeds) and hypotheses in `notes.md`; greedy evaluator, runner over seeds | [07](1-foundations/07-evaluation.md), [09b](2-mountaincar-paper/09b-theory-for-the-project.md) §1-4 | one command = one configuration, 10 seeds |
+| Sat 19, night | **start E1**: 5 configurations × 10 seeds | [09c](2-mountaincar-paper/09c-architecture-roadmap-evaluation.md) §4-7 | at most about 9 h on one process, about 3 h on three (speed measured on 17 Dec) |
+| Sun 20 - Mon 21 | curves A, B, C; comparison with the paper; H1 (bins) runs at night | [09j](2-mountaincar-paper/09j-reading-curves-convergence.md) | one table and three figures |
+| Tue 22 | H2 (α, ε) and H3 (γ): runs and figures | [09c](2-mountaincar-paper/09c-architecture-roadmap-evaluation.md) §5-6 | all the runs finished |
+| Wed 23 | verdict of each hypothesis; shaping ([09d](2-mountaincar-paper/09d-reward-shaping.md)) **only if all is done** | [09c](2-mountaincar-paper/09c-architecture-roadmap-evaluation.md) §8 | numbers and one sentence of theory each |
+| Thu 24 - Sat 26 | report in French | [09f](2-mountaincar-paper/09f-report-and-defence.md) | complete PDF |
+| Sun 27 | reread, checklist, oral practice | [09f](2-mountaincar-paper/09f-report-and-defence.md) §3-4 | every number traced to a CSV |
 
-## Phase 1 — Build (Sun 13 - Wed 16 Dec)
+**Order of the experiments.** H1 (bins), H2 (α, ε) and H3 (γ) come first. Shaping and tile coding start only when these three have an answer. Current state: `PROGRESS.md` at the root of the repository.
 
-### Sun 13 Dec (rest of today, about 4 h)
+**Not needed before the report:** [03b](1-foundations/03b-dynamic-programming.md) and [04](1-foundations/04-monte-carlo.md). Read [06b](1-foundations/06b-convergence-and-choice.md), section 3, before you write about convergence.
 
-| Time | Task | Read | Done when |
+**Every day, from now:** the one-hour block and the four-line log of [22](5-security-and-projects/22-from-course-to-projects.md), section 5.
+
+**Late? Cut in this order:** shaping and tile coding, long budget runs, the number of values in each sweep. **Never cut** the seeds, the greedy evaluation or the three report days.
+
+**Compute rule.** Use 2 or 3 processes, not 12. On 17 Dec, 12 training processes filled the RAM and slowed PyCharm down.
+
+## Phase 2: after the project
+
+| Order | Chapters | Build | Estimate |
 |---|---|---|---|
-| 16:30-17:00 | Read the theory you need for the code | 09b §1-4, 04 §1.4 and §1.8 | you can write the update rule and the bin formula from memory |
-| 17:00-17:20 | Write your 4 gap decisions in `notes.md`: meaning of "decay", score definition, budget (50k), seeds (10) | 09a §6, 05 §1.6 | one justification sentence each |
-| 17:20-17:40 | Write hypotheses H0, H1, H2, H-A, H-B with rejection criteria in `notes.md` | 09c §9 | 5 hypotheses written **before** any run |
-| 17:40-18:00 | Stage 0: `uv sync`, record Python/numpy/gymnasium versions | 09c part II | `import gymnasium` works |
-| 18:00-21:00 | Stage 1: grid representation + its tests, ε-greedy with random ties, training loop with terminated/truncated, CSV log | 08 §1.2, 09c §3-4 | reproducibility test passes; 5k episodes of the paper baseline rise above −200 |
+| 0 | [03b](1-foundations/03b-dynamic-programming.md), [04](1-foundations/04-monte-carlo.md), [06b](1-foundations/06b-convergence-and-choice.md), [07c](1-foundations/07c-frozenlake-lab.md) | the foundations you skipped, with the FrozenLake lab | 1 week |
+| 1 | [17](4-embedded-iot-robotics/17-policy-on-microcontroller.md) | project A: your policy on a chip | 1 week |
+| 2 | [16](4-embedded-iot-robotics/16-control-and-rl.md), [19](4-embedded-iot-robotics/19-safe-rl-on-hardware.md) | project B: motor axis, first in simulation | 3 to 4 weeks |
+| 3 | [18](4-embedded-iot-robotics/18-rl-for-iot.md) | project C: solar node; start logging early | 1 week + logs |
+| 3b | [21](5-security-and-projects/21-rl-for-cybersecurity.md), [22](5-security-and-projects/22-from-course-to-projects.md) | the reacting jammer, then project E: a secure node that adapts | after project A |
+| 4 | [0c](0-prerequisites/0c-maths-for-neural-networks.md), 10 to 13 | the practicals of each chapter | 1 to 2 weeks each |
+| 5 | [14](3-beyond-tables/14-sim-to-real.md) | project D: balancing robot | several months |
+| 6 | [09i](2-mountaincar-paper/09i-next-level-paper.md) | a stronger version of the paper | if you want to publish |
 
-If stage 1 is not finished tonight, finish it tomorrow morning: it is the foundation of everything else.
+Hardware comes before deep learning on purpose: your embedded skills already support it, and it uses only tables.
 
-### Mon 14 Dec
+## Open questions for Mme Ben Smida
 
-| Task | Done when |
-|---|---|
-| Stage 2: greedy evaluator, periodic evaluation inside training | "evaluation does not learn" test passes |
-| Stage 3: experiment runner (configs × seeds, parallel, skips finished runs) | one command runs one config on 10 seeds |
-| **Launch E0 (random) and E1 (Table II, 5 configs × 10 seeds × 50k)** | about 1.5 h on 4 cores (estimate; time one run first) |
-| Stage 4 while it runs: aggregation, bootstrap CI, figures F1-F3 | table "your score vs the paper" exists |
-
-### Tue 15 Dec
-
-| Task | Read | Done when |
-|---|---|---|
-| Stage 5: shaping module (energy, potential, shaping term) + its tests | 09d | telescoping and flag tests pass |
-| **Launch E4** (shaping, 3 values of c × 10 seeds) | 09c §8 | 30 runs finished |
-| **Launch E2** (budget: 2 configs × 3 seeds × 200k) overnight | | 6 long runs finished |
-
-### Wed 16 Dec
-
-| Task | Read | Done when |
-|---|---|---|
-| Stage 6: tile coder + its tests (1 tiling = grid, shared tiles for neighbours) | 08 §1.4-1.5, 09b §5 | tests pass |
-| **Launch E5a** (α sweep, grid and 1/4/8 tilings, 3 seeds) | 09c §8 | 36 runs finished |
-| **Launch E3** (bins 6-24 × 10 seeds) overnight | | 50 runs finished |
-
-**Milestone 1 (end of Wed 16):** all code written by you and tested; E0-E5a done or running.
-
-## Phase 2 — Experiment and analyse (Thu 17 - Fri 18 Dec)
-
-| Day | Task |
-|---|---|
-| Thu 17 | Launch E5b (best α of each, 10 seeds) and E6 (2 × 2: grid/tiles × shaping off/on). Read 06 (planned for Wed 17 in the course schedule) with its §1.6-1.7 |
-| Thu 17 | Figures F4-F7; permutation tests with Holm correction |
-| Fri 18 | Figures F8-F11 (policy map, value map, visit counts, trajectory); optional E7 (SARSA) |
-| Fri 18 | Verdict for each hypothesis in `notes.md`: accepted/rejected, numbers, one sentence of theory |
-
-**Milestone 2 (end of Fri 18):** every figure and table of the report exists and traces to CSVs.
-
-## Phase 3 — Write the report (Sat 19 - Wed 23 Dec)
-
-| Day | Sections (French) | Material |
-|---|---|---|
-| Sat 19 | Introduction; Description de l'environnement | 09b §1, 00 §6 |
-| Sun 20 | État de l'art (paper critique + related work) | 09a §2-3, 09e |
-| Mon 21 | Méthodologie; Implémentation | 09b, 09d, 09c part I, `notes.md` gaps table |
-| Tue 22 | Expérimentations; Résultats et discussion | 09c part III, your figures, 09f §2 |
-| Wed 23 | Conclusion; Références; full reread with the 09f §4 checklist | 09g for perspectives |
-
-**Milestone 3 (end of Wed 23):** complete draft PDF.
-
-## Phase 4 — Margin and oral (Thu 24 - Sun 27 Dec)
-
-- Rerun anything missing or broken; fix the report.
-- Oral: answer every question of 09f §3 and the MountainCar questions of 07 out loud, under one minute each, without notes.
-- Clean the project `README.md`: one command per figure.
-- Final PDF export.
-- Only if all of the above is done: Tier 2 of [09i](2-mountaincar-paper/09i-next-level-paper.md) §9 (E9 reference policy, E8 on 2 configs, measured memory and µs/step). Never at the expense of the report.
-
-## Phase 5 — Submit (~Mon 28 Dec)
-
-Code (yours only) + PDF. Check 09f §4 one last time.
-
-## Phase 6 — Exams (29 Dec - 16 Jan)
-
-| When | Work |
-|---|---|
-| 29-31 Dec | 00-03 review: concepts, worked examples, self-checks |
-| 1-3 Jan | 04-06 review (the project already made these strong) |
-| 4-6 Jan | 07 question bank closed book, twice; redo weak modules |
-| 7-16 Jan | Exams |
-
-## Phase 7 — After the exams (from 17 Jan, no deadline)
-
-| Order | Chapter or extension | Pace |
-|---|---|---|
-| 1 | 09g extension 1: publish the project write-up on GitHub | 1-2 days |
-| 2 | 10 Beyond tables (+ n-step Q-learning on your harness) | 2-3 weeks per module alongside S2 |
-| 3 | 11 DQN (compare with your tabular agent) | |
-| 4 | 12 Policy gradients | |
-| 5 | 13 PPO and SAC (MountainCarContinuous) | |
-| 6 | 14 Sim-to-real (144-byte policy on an ESP32; ROS 2) | |
-| 7 | 15 Reading and research | ongoing |
-
-## If you fall behind
-
-Keep this order and let the rest slip: (1) Table II with 10 seeds, (2) shaping, (3) tile coding, (4) bins sweep, (5) budget runs, (6) 2 × 2 combination, (7) SARSA. Never cut the report time below 4 days, and never cut the evaluation protocol (seeds, greedy evaluation): that is where the marks are.
-
-## This week, outside the code
-
-- Ask Mme Ben Smida: exact deadline, solo or group, report length.
-- Commit the course changes in git (`git add -A course README.md`).
+1. Exact date, and length of the report?
+2. Alone or in a group?
+3. Does "cumulative reward" mean per episode or over all training? ([09j](2-mountaincar-paper/09j-reading-curves-convergence.md), section 1)

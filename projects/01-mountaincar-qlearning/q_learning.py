@@ -24,21 +24,10 @@ HIGH = np.array([POS_MAX, VEL_MAX])
 
 # ---------------------------------------------------------------- discretization
 def discretize(obs, n_bins):
-    """Map a continuous state (pos, vel) to a cell index (i, j).
-
-    Each dimension is cut into n_bins equal-width intervals:
-      ratio = (x - low) / (high - low)   -> in [0, 1]
-      index = floor(ratio * n_bins)      -> in [0, n_bins]
-    The upper bound itself (ratio = 1) would give index n_bins, which is out of
-    range for the table, so we clip to n_bins - 1.
-    Returns a tuple so it can index the Q-table directly: Q[i, j] or Q[(i, j, a)].
-    """
     ratio = (np.asarray(obs, dtype=np.float64) - LOW) / (HIGH - LOW)
     idx = np.floor(ratio * n_bins).astype(int)
     idx = np.clip(idx, 0, n_bins - 1)
     return int(idx[0]), int(idx[1])
-
-
 def check_discretize():
     """The 3 hand checks (12 bins). Runs at start-up; crashes loudly if wrong."""
     assert discretize([-1.2, -0.07], 12) == (0, 0)    # low bound

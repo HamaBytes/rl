@@ -1,135 +1,140 @@
-# 09d — Reward shaping without changing the task (improvement A)
+# 09d — Reward shaping (improvement A)
 
-> **Goal:** understand, derive and defend potential-based reward shaping for MountainCar well enough to implement it alone and answer any examiner question about it.
-> **You need:** 01, 04, 06, 09b sections 1-3. **Time:** about 2 h. **Class:** not in class.
-> **Reading:** Ng, Harada & Russell, *Policy invariance under reward transformations*, ICML 1999 (https://www.cs.utexas.edu/~shivaram/readings/b2hd-NgHR1999.html); Wiewiora, *Potential-based shaping and Q-value initialization are equivalent*, JAIR 19, 2003 (https://www.jair.org/index.php/jair/article/view/10338).
-
----
+> **Question:** how do you help the agent without changing the task by accident?
+> **You need:** [0b](../0-prerequisites/0b-physics-mechanics.md), section 5 (energy) · [06](../1-foundations/06-sarsa-q-learning.md).
+> **Project rule:** this page gives the theory and the tests. You write the code.
 
 ## 1. Concepts
 
 ### 1.1 Why MountainCar needs help
 
-Every step gives −1 until the flag. Before the first success, all actions look equally bad: the reward carries **no direction**. The agent only learns after it reaches the flag by luck (or thanks to optimistic initialization, 04 §1.6). Shaping adds a learning signal that points the right way **before** the first success.
+**Intuition.** You search for a treasure, and somebody says "cold" at every step until you touch it. You learn nothing about direction. Shaping makes the voice say "warmer" or "colder".
 
-### 1.2 The danger: changing the task by accident
+Every step gives −1 until the flag. Before the first success, the reward shows no direction.
 
-A naive bonus, for example "+10 × height", changes what is optimal. The classic failure is **reward hacking**: the agent learns to stay high on the left hill and collect the bonus forever instead of finishing. At least one student repository on GitHub shows a reward-hacking example on this exact environment (09e). Your examiner will know this risk.
+### 1.2 The danger
 
-### 1.3 Potential-based shaping (the safe form)
+**Rule 1.** A free bonus can change the task. With "+10 × height at each step", the agent can stay high on the left hill and collect the bonus for ever. This is **reward hacking**.
 
-Pick any function Φ(s) of the state (the *potential*) and learn with
+### 1.3 The safe form
+
+Give each state a score Φ(s), called a **potential**. Pay only the **change** of score.
 
 ```
 r' = r + γ·Φ(s') − Φ(s)
 ```
 
-**Theorem (Ng et al., 1999, informal):** for any Φ, the optimal policy with r' is the same as with r. Conversely, if a shaping term is not of this form, there exist MDPs where it changes the optimal policy.
+- **r**: original reward. **Φ(s)**: score of the state you leave. **Φ(s')**: score of the state you reach.
 
-**Why, intuitively (telescoping).** Along an episode s₀, s₁, …, s_T with γ = 1, the extra rewards sum to
-
-```
-[Φ(s₁) − Φ(s₀)] + [Φ(s₂) − Φ(s₁)] + … + [Φ(s_T) − Φ(s_(T−1))] = Φ(s_T) − Φ(s₀)
-```
-
-It only depends on where you start and end, not on the path. So no path is favoured over another in the long run: only *learning speed* changes. With γ < 1 the same holds for the discounted sums: Q'(s,a) = Q(s,a) − Φ(s).
-
-**Terminal state rule:** at the flag (`terminated`) use Φ(s') = 0. Otherwise the last-step term would not cancel. At a time-out (`truncated`) s' is a normal state: use Φ(s') as usual.
-
-### 1.4 Choosing Φ from the physics
-
-From the dynamics (09b §1): v' = v + (a−1)·0.001 − 0.0025·cos(3x). The gravity term is −dU/dx for
-
-```
-U(x) = (0.0025 / 3) · sin(3x)
+```mermaid
+flowchart LR
+    A["state s<br/>score −9.5"] -->|"score goes up:<br/>small bonus"| B["state s'<br/>score −9.4"]
+    B -->|"score goes down:<br/>the bonus is taken back"| A
 ```
 
-so the mechanical energy is **E(x, v) = ½v² + (0.0025/3)·sin(3x)**. To reach the flag, the car must raise E: this is the paper's "reward the energy" idea (§III, §IV.B) made precise.
+**Why it is safe.** Think of altitude in a hike. Whatever the path, the total climb minus the total descent equals end altitude minus start altitude. With γ = 1:
 
-Range over the observation box (check it yourself):
+```
+(Φ1 − Φ0) + (Φ2 − Φ1) + (Φ3 − Φ2) = Φ3 − Φ0
+```
 
-- E_min = −0.0025/3 ≈ −0.000833, at the valley bottom (x ≈ −0.524), v = 0
-- E_max = 0.0025/3 + ½·0.07² ≈ 0.003283
+All the middle terms cancel. No loop can earn points.
 
-Scaled potential: **Φ(s) = c · (E(s) − E_max) / (E_max − E_min)**, so Φ ∈ [−c, 0]. c is a hyperparameter you test (for example 3 values).
+**Rule 2 (Ng, Harada & Russell, 1999).** With this form, the best policy stays the same for any Φ. Only the learning speed can change.
 
-Why Φ ≤ 0: by Wiewiora (2003), shaping acts like initializing Q at Q₀ + Φ(s). With Φ ≤ 0 and Q₀ = 0, low-energy states start pessimistic and high-energy states stay near the optimistic 0: exploration is pushed toward building energy.
+**Rule 3.** At the flag (`terminated`), use Φ(s') = 0. At a time-out (`truncated`), use the normal Φ(s').
+
+### 1.4 Choose Φ from the physics
+
+The car must gain mechanical energy to escape ([0b](../0-prerequisites/0b-physics-mechanics.md), section 5):
+
+```
+E(x, v) = ½·v² + (0.0025/3)·sin(3x)
+           speed      height
+```
+
+**Where does the second term come from?** Gravity changes the speed by −0.0025·cos(3x). The potential energy U is the function whose slope is +0.0025·cos(3x). That function is (0.0025/3)·sin(3x).
+
+| Limit | Value | Where |
+|---|---|---|
+| E_min | −0.000833 | bottom of the valley, stopped |
+| E_max | 0.003283 | hilltop at maximum speed (never reached in practice) |
+
+These numbers are tiny next to the reward −1, so scale them:
+
+```
+Φ(s) = c · (E(s) − E_max) / (E_max − E_min)          always between −c and 0
+```
+
+- **c**: strength of the help. It is a new knob: test 3 values.
+
+![Energy potential over position and velocity, with an energy-pumping run](../assets/09d-energy-potential.png)
+
+**Read it:** darker means more energy. The orange run spirals outward toward dark zones until it escapes.
+
+**Why Φ ≤ 0?** Wiewiora (2003) shows that shaping acts like a different starting table, Q₀ + Φ(s). Low-energy states then start pessimistic and high-energy states stay optimistic. The agent explores toward energy.
 
 ### 1.5 What can still go wrong
 
-| Risk | Why | What you do |
+| Risk | Effect | Defence |
 |---|---|---|
-| c too small | the signal is lost next to −1 per step | test several c |
-| c too large | Q-values far from [−100, 0]; with α = 0.008 it takes long to correct | test several c, watch the value range |
-| Evaluating on r' | shaped scores are not comparable to the paper or to the baseline | always log and report the original r |
-| Φ uses (x, v), the table uses the cell | the shaping term carries sub-cell information the table cannot represent | say it in the discussion; it may be part of why shaping helps (hypothesis, not established) |
-| Semi-implicit Euler | x' = x + v' means E is only approximately conserved without force | irrelevant for the theorem: it holds for any Φ |
+| c too small | the help is lost next to −1 | test several c |
+| c too large | Q starts far from the truth; a small α needs a long time to repair it | test several c |
+| score measured on r' | not comparable with anything | always log the original r |
+| value test in [−100, 0] | no longer valid: the shaped optimum is Q − Φ, so up to +c | change the bound to [−100, c] |
 
-### 1.6 Hypothesis H-A (write it before running)
+## 2. Worked example
 
-"With potential-based energy shaping, the number of episodes until the greedy evaluation mean reaches −110 (and stays there) decreases, and the final greedy score, measured on the original reward, is not worse, for at least one c among the 3 tested, at a 50k-episode budget, over 10 seeds."
+State (−0.5, 0.02): the car moves right. γ = 0.99, c = 10, and Φ(s) = −9.509.
 
-Rejected if: the confidence intervals overlap for every c, or the final score drops significantly. Protocol: 09c part III.
+| Action | Shaping term | r' = −1 + term |
+|---|---|---|
+| left: brakes | +0.051 | −0.949 |
+| nothing | +0.099 | −0.901 |
+| right: pushes with the motion | **+0.148** | **−0.852** |
 
----
+**Read it:** the action that adds energy gets the best reward. The original reward is −1 for all three.
 
-## 2. Worked example: one step, two actions
+**Why are all three positive?** Part of each term is (γ − 1)·Φ(s') ≈ +0.094. It comes from γ < 1 and Φ < 0. It is part of the safe form: do not "repair" it.
 
-State s = (x, v) = (−0.5, 0.02), γ = 0.99, c = 10.
+## 3. Build it yourself
 
-- Φ(s)/c = (E(s) − E_max)/(E_max − E_min) ≈ −0.9509
-- **Push right (a = 2):** v' = 0.02 + 0.001 − 0.0025·cos(−1.5) ≈ 0.02082, x' ≈ −0.47918, Φ(s')/c ≈ −0.9455. Shaping term = 10 × (0.99 × (−0.9455) − (−0.9509)) ≈ **+0.148**, so r' ≈ −0.852.
-- **Push left (a = 0):** v' ≈ 0.01882, x' ≈ −0.48118, Φ(s')/c ≈ −0.9553. Shaping term ≈ **+0.051**, so r' ≈ −0.949.
+| # | Build | Test |
+|---|---|---|
+| 1 | E(x, v) | E_min and E_max match section 1.4 |
+| 2 | Φ(s) with c | always in [−c, 0] on 10,000 random states |
+| 3 | the shaping term | the three numbers of section 2 |
+| 4 | the flag rule | `terminated` gives exactly −Φ(s) |
+| 5 | telescoping | γ = 1, one recorded episode without flag: the sum equals Φ(end) − Φ(start) |
+| 6 | learning uses r', the log keeps r | the logged return equals −steps |
 
-Pushing in the direction of motion adds energy and gets the larger shaped reward. The original reward is −1 in both cases.
+## 4. The hypothesis
 
-Note that both terms are positive: part of each term is (γ − 1)·Φ(s') ≈ +0.094 here, a constant-like drift that comes from Φ ≤ 0 and γ < 1. It is part of the potential-based form and cancels in the theorem; do not "fix" it.
+> **H-A.** With 50,000 episodes and 10 seeds, at least one c reaches a greedy mean of −110 in fewer episodes than the unshaped agent. The final score on the original reward is not worse.
 
----
+Test and rejection rule: [09c](09c-architecture-roadmap-evaluation.md), sections 6 and 8.
 
-## 3. What to implement (in words, no code)
+## 5. Check yourself
 
-1. A function E(x, v) and a function Φ(s) with c as a parameter, using E_min and E_max you computed.
-2. A function returning the shaping term from (s, s', terminated, γ), with Φ(s') = 0 when terminated.
-3. In the update only: target uses r + shaping term. The episode log keeps r.
-4. Tests (09c §4): telescoping with γ = 1 on a recorded trajectory; value −Φ(s) at the flag; Φ within [−c, 0] on random states.
+1. Why can "+1 each time the speed increases" be exploited?
+2. You add the constant 5 to Φ with γ = 1. What changes?
+3. Why compare shaped and unshaped agents on the original reward?
+4. The paper "rewards energy" without a formula. Write your two sentences.
 
----
+<details><summary>Answers</summary>
 
-## 4. Exercises
+1. The agent can accelerate, brake and accelerate again for ever. The gain is never taken back.
+2. Nothing: (Φ_end + 5) − (Φ_start + 5) is the same difference.
+3. It is the only common scale, and it is the real task.
+4. Example: "The paper mentions an energy reward without defining it (§III). We define it as potential-based shaping on the mechanical energy, which preserves the optimal policy."
+</details>
 
-**E1 (by hand).** Compute E_min and E_max from the observation bounds. Where in the state box is each reached?
+## Cheat sheet
 
-**E2.** Show with the telescoping sum that a constant added to Φ changes nothing in the γ = 1 case. What happens with γ < 1?
+- Pay the change of score, never the score.
+- Φ = 0 at the flag only.
+- Learn on r', report on r.
 
-**E3.** Reproduce the worked example for "no push" (a = 1). Rank the three actions by shaping term.
+**Sources:** [Ng, Harada & Russell, 1999](https://people.eecs.berkeley.edu/~russell/papers/icml99-shaping.pdf) · [Wiewiora, 2003](https://www.jair.org/index.php/jair/article/view/10338) (abstract) · numbers computed from the gymnasium 1.4.0 dynamics
 
-**E4.** Propose a non-potential bonus that would cause reward hacking in MountainCar, and describe the hacked behaviour.
-
-**E5.** Why must shaped agents be compared with the baseline on the original reward, using the same evaluation seeds?
-
-**E6.** The paper says it "rewards energy" but gives no formula. Write the two sentences of your report that turn its idea into your method.
-
----
-
-## 5. Self-check (closed book)
-
-1. State the shaping theorem and the telescoping argument.
-2. Derive U(x) from the velocity update.
-3. Why Φ(s') = 0 at the flag, but not at a time-out?
-4. What does Wiewiora (2003) say, and why does it justify Φ ≤ 0?
-5. Name two ways shaping can still hurt learning speed.
-
----
-
-## Answers
-
-- **E1:** E_min = −0.0025/3 at x = −π/6 ≈ −0.524 with v = 0. E_max = 0.0025/3 + ½(0.07)² at x = π/6 ≈ 0.524 with |v| = 0.07 (a corner the car never reaches in practice).
-- **E2:** with γ = 1, Φ + k gives [Φ(s_T) + k] − [Φ(s₀) + k]: the same sum. With γ < 1 the constant adds (γ − 1)k per step, so learning dynamics change, but Φ + k is still a potential function: the theorem still applies and the optimal policy is unchanged.
-- **E3:** no push: v' ≈ 0.01982, between the two. Ranking: right > none > left.
-- **E4:** "+10 × height per step": the agent can stay high on the left slope, earning more than finishing quickly.
-- **E5:** shaped rewards are a different scale; only the original −1 per step measures the task. Same seeds remove start-state luck.
-- **Self-check 3:** the flag is absorbing with zero future value; a time-out is not a property of the state.
-- **Self-check 5:** a badly scaled c; Q-values pushed far from their true range so a small α takes long to correct them.
-
-**Next:** [09e — Related implementations](09e-related-implementations.md)
+**Next:** [09e — Related implementations](09e-related-implementations.md) · [project hub](README.md)
