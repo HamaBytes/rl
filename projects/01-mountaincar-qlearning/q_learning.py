@@ -77,28 +77,27 @@ def train(
             done = truncated or terminated
         rewards.append(total_reward)
     return Q, rewards
-
-def evaluate(Q, n_bins, start_seeds) :
-    returns = []
-    done = False
+def evaluate(Q: np.ndarray, n_bins: tuple[int, int], start_seeds) -> tuple[float, float]:
     env = gym.make("MountainCar-v0")
     rng = np.random.default_rng(0)
-    for i in start_seeds:
-        obs, _ =env.reset(seed=i)
+    returns = []
+    successes = 0
+    for seed in start_seeds:
+        obs, _ = env.reset(seed=seed)
         s = discretize(obs, n_bins)
-        total=0.0
-        successes = 0
-        echecs = 0
-        while not done :
-            a = epsil
-            obs2, r, terminated, truncated, _ = env.step(a)
-            total +=r
-            s=discretize(obs2, n_bins)
+        total = 0.0
+        done = False
+        terminated = False
+        while not done:
+            a = epsilon_greedy(Q, s, 0.0, rng)
+            obs, r, terminated, truncated, _ = env.step(a)
+            total += r
+            s = discretize(obs, n_bins)
             done = terminated or truncated
         returns.append(total)
-        successes += terminated
-        echecs +=truncated
-        return  np.mean(returns), successes/len(start_seeds) , echecs/len(start_seeds)
+        successes += int(terminated)
+    env.close()
+    return float(np.mean(returns)), successes / len(start_seeds)
 if __name__ == "__main__":
     # Checks
     assert discretize(np.array([-1.2, -0.07])) == (0, 0)
@@ -108,7 +107,7 @@ if __name__ == "__main__":
     rng = np.random.default_rng(SEED)
     Q0 = np.zeros((*N_BIN, N_ACTIONS))
     counts = np.bincount([epsilon_greedy(Q0, (4, 7), 0, rng) for _ in range(10_000)], minlength=N_ACTIONS)
-    assert np.all(np.abs(counts / 10_000 - 1 / 3) < 0.03)
+    assert np.all(  np.abs(counts / 10_000 - 1 / 3) < 0.03)
     Q2 = np.zeros((*N_BIN, N_ACTIONS))
     Q2[0, 0, 1] = -20
     Q2[1, 1] = -15
