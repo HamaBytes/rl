@@ -13,6 +13,7 @@ flowchart LR
     P3 --> P4
     P1 --> P5["Part 5<br/>Cybersecurity, your projects"]
     P4 --> P5
+    P5 --> P6["Part 6<br/>Crossover, startups"]
 ```
 
 ## Part 0: before everything
@@ -84,6 +85,16 @@ Start at the **[project hub](2-mountaincar-paper/README.md)**. Plan: **[ROADMAP]
 | 21 | [RL for cybersecurity](5-security-and-projects/21-rl-for-cybersecurity.md) | what if somebody wants your agent to fail? |
 | 22 | [From the course to your own projects](5-security-and-projects/22-from-course-to-projects.md) | how do you find, choose and finish a project? |
 
+## Part 6: crossover and startups
+
+Start at the **[Part 6 hub](6-crossover-and-startups/README.md)**. Read it after the report.
+
+| # | Chapter | Question |
+|---|---|---|
+| 23 | [The new engineering world](6-crossover-and-startups/23-the-new-engineering-world.md) | what is changing, and where does RL fit? |
+| 24 | [From idea to startup](6-crossover-and-startups/24-from-idea-to-startup.md) | how do you find out if anyone will pay? |
+| 25 | [Idea bank and council verdict](6-crossover-and-startups/25-idea-bank.md) | which first startup, and what first step? |
+
 ## Shortest paths
 
 | You want | Read |
@@ -95,6 +106,7 @@ Start at the **[project hub](2-mountaincar-paper/README.md)**. Plan: **[ROADMAP]
 | RL for cybersecurity | 01, 02, 03, 03b, then 21; 18 (section 7) and 17 (section 9) |
 | a project that joins IoT, robotics methods and security | 01, 17, 18, 21, then 22 (project E) |
 | better study habits, today | 22, section 5 |
+| a startup at the crossing of RL, IoT and security | 22, then 23, 24, 25 |
 
 ## Which method?
 

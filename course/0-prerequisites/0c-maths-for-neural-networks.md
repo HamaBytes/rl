@@ -107,8 +107,10 @@ Policy gradients use ln π(a|s), the logarithm of the probability of the chosen 
 
 ## 8. Entropy: how undecided is the policy?
 
-- Two actions at 50% and 50%: undecided, high entropy (0.69).
-- 99% and 1%: almost decided, low entropy (0.06).
+Entropy H = −Σ p × ln p, summed over the actions (p = the probability of each). With ln the unit is the *nat*.
+
+- Two actions at 50% and 50%: undecided, high entropy. −(0.5 × ln 0.5 + 0.5 × ln 0.5) = **0.69**.
+- 99% and 1%: almost decided, low entropy. −(0.99 × ln 0.99 + 0.01 × ln 0.01) = 0.010 + 0.046 = **0.06**.
 
 SAC ([13](../3-beyond-tables/13-ppo-sac.md)) gives a small bonus for entropy. The agent keeps exploring instead of fixing its choice too early.
 

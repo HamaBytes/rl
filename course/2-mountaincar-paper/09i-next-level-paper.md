@@ -13,7 +13,7 @@ The original paper has one real result (a 12 × 12 grid Q-learner gets near −1
 | # | Contribution | Original paper | Your version | Built on |
 |---|---|---|---|---|
 | C1 | **Reproducibility audit** | Decay, budget, score, seeds undefined | Every gap filled, justified, and **tested for sensitivity** | 09a §3, notes.md |
-| C2 | **Gap to the optimum** | "Close to −110" with no reference | Score compared to a near-optimal policy computed from the known physics | new: E9 |
+| C2 | **Gap to the optimum** | "Close to −110" with no reference | Score compared to a near-optimal policy computed from the known physics | new: E13 |
 | C3 | **Measured Table III** | Qualitative "Low / Fast / Poor" | Memory in bytes, time per step, episodes to threshold, with CIs, for Q-learning vs SARSA vs Expected SARSA | 09c E7, new: E10 |
 | C4 | **Representation study** | One grid, N = 12 | N sweep, unequal x/v resolution, tile coding | 09c E3, E5, new: E11 |
 | C5 | **The paper's energy idea, done right** | "Reward the energy" never defined | Potential-based shaping with mechanical energy, policy invariance proven | 09d, 09c E4 |
@@ -26,16 +26,16 @@ C1, C3, C4 and C5 are already in the 09c plan. **C2 is the new idea that raises 
 
 The original does not say what "decay = 100 / 10" means. Do not just pick one meaning: **test whether the paper's conclusions survive each meaning.** That is a stronger result than any single choice.
 
-**E8 — Decay interpretations** (new experiment)
+**E12 — Decay interpretations** (new experiment; 09c already uses E8 and E9 for H2 and H3)
 
 | Variant | What "decay" means | Source for the meaning |
 |---|---|---|
 | D0 | nothing decays (constant α and ε) | the simplest reading |
-| D1 | α decays per episode, e.g. α_k = α₀ · d/(d + k) with d = 100 or 10 | §IV.B says α should decrease with a "decay factor" |
-| D2 | ε decays per episode with the same form | the common reading in tutorials |
+| D1 | α and ε both follow the log schedule of [09k](09k-schedule.md): 1 until episode d, then down to the paper's value as a floor | a public 2018 MountainCar code with the paper's exact knob names (GUESS, 09k §2) |
+| D2 | α and ε decay as α₀ · d/(d + k), with d = 100 or 10 | §IV.B says α should decrease with a "decay factor"; a common reading in tutorials |
 | D3 | α per visit, α = 1/(1 + n(s,a))^ω | Even-Dar & Mansour (2003); meets Robbins-Monro for 0.5 < ω ≤ 1 |
 
-The formula in D1 is one possible reading. State it as **your** choice in the report.
+D1 is the most likely reading, not a proven one. State your main choice as **your** choice in the report.
 
 - **Run:** the paper's 5 Table II configs × D0-D2 (D3 optional) × 10 seeds, at the 50k budget. Reuse E1 for whichever variant you pick as the main one.
 - **Hypothesis H-D** (write it before running): "The ranking of Table II's 5 configs is the same under D0, D1 and D2." Rejection: at least one pair of configs swaps order with non-overlapping CIs.
@@ -50,7 +50,7 @@ v′ = clip(v + (a − 1)·0.001 − 0.0025·cos(3x), −0.07, 0.07),  x′ = cl
 
 So you can compute a **near-optimal reference policy** by dynamic programming (value iteration, chapter [03b](../1-foundations/03b-dynamic-programming.md)) on a **much finer grid** than 12 × 12, using the known model. This is the "model discretization" idea of Bădică et al. (2022, see [09h](09h-research-update-2026-12-14.md)). It is a reference, not your agent: the agent stays model-free Q-learning.
 
-**E9 — Reference policy**
+**E13 — Reference policy**
 
 1. Build a fine grid (start around 150 × 150; try a finer one to check the result stops changing).
 2. For each cell centre and each action, apply the physics once and map the result back to a cell: that gives a deterministic transition table.
@@ -62,7 +62,7 @@ So you can compute a **near-optimal reference policy** by dynamic programming (v
 
 - **Optimality gap** = (your agent's greedy score) − (reference score), with CIs, for every config.
 - **Optimal steps per start position:** a curve showing that some starts need more swings than others. This explains why "solved" means an average over 100 episodes: the start position changes the minimum episode length.
-- **Hypothesis H-OPT:** "The reference policy scores better than −110 in greedy evaluation, and the paper's 12 × 12 grid stays at least X steps above it." Fix X from your E1 results before you run E9.
+- **Hypothesis H-OPT:** "The reference policy scores better than −110 in greedy evaluation, and the paper's 12 × 12 grid stays at least X steps above it." Fix X from your E1 results before you run E13.
 
 **Why it raises the level:** it turns "close to the threshold" into "N steps (k %) from the best possible", a real measurement. It also supports your discretization discussion: the same DP on a 12 × 12 model shows how much is lost to resolution alone, apart from learning.
 
@@ -119,7 +119,7 @@ What a reviewer should be able to do in 3 commands: install, run, regenerate the
 | Item | Done when |
 |---|---|
 | `uv.lock` pinned (already there), Python version recorded | `uv sync` reproduces the environment |
-| One config file per experiment (E0-E11), seeds inside | no hard-coded values in scripts |
+| One config file per experiment (E0-E13), seeds inside | no hard-coded values in scripts |
 | One CSV per run, named from its config | a figure can be traced to its CSVs |
 | One script that regenerates every figure and table from the CSVs | nothing is hand-edited |
 | Reproducibility test: same seed → identical CSV, byte for byte | already true for your current code (notes.md) |
@@ -139,20 +139,20 @@ The report then states: "All code, configurations, seeds and raw results are ava
 | II. Related work | Origin (Moore 1990), textbook (Sutton & Barto), closest work (Bădică et al. 2022), representation comparison (Strobel 2022), discretization theory, shaping (Ng 1999), evaluation (Henderson 2018, Agarwal 2021) | 09e, 09h |
 | III. Background | MDP, Q-learning update **with α and the TD error** (the original's Eq. (1) lacks both), terminated vs truncated | 09b §1-3, 04 |
 | IV. Method | Grid and tile coding (equations, index formula), schedules D0-D3, energy potential Φ(x, v) = ½v² + (0.0025/3)·sin(3x) and the invariance theorem | 08, 09b §4-7, 09d |
-| V. Protocol | Seeds, budget, greedy evaluation, metrics, statistics, reference policy (E9) | 09c §4-8, this page §3, §6 |
-| VI. Results | (a) Table II reproduced vs the paper; (b) decay sensitivity; (c) optimality gap; (d) measured Table III; (e) representation; (f) shaping | E1-E11 |
+| V. Protocol | Seeds, budget, greedy evaluation, metrics, statistics, reference policy (E13) | 09c §4-8, this page §3, §6 |
+| VI. Results | (a) Table II reproduced vs the paper; (b) decay sensitivity; (c) optimality gap; (d) measured Table III; (e) representation; (f) shaping | E0-E13 |
 | VII. Discussion | What the original got right (γ = 0.55 fails, simplicity); what was unsupported; limitations (one environment, one physics) | 09f §2 |
 | VIII. Conclusion and future work | Correct future work: DQN for discrete actions, PPO/SAC on MountainCarContinuous (not "TD3 on v0"), embedded deployment | 09g, 13 |
 
-**The key figure** (one image that sums up the paper): greedy score vs episodes for grid, tiles, and grid + shaping, mean and CI bands, with a horizontal line for the reference policy (E9) and one for −110.
+**The key figure** (one image that sums up the paper): greedy score vs episodes for grid, tiles, and grid + shaping, mean and CI bands, with a horizontal line for the reference policy (E13) and one for −110.
 
 ## 9. Priorities against the 28 Dec deadline
 
 | Tier | What | When |
 |---|---|---|
-| 1 — needed for the grade | E0-E4 of 09c, the statistics standard (§6), the report (09f) | by 23 Dec, as in the roadmap |
-| 2 — cheap, high value | E9 reference policy (a few hours), E8 on 2 configs, measured memory and µs/step | 24-26 Dec margin, if Tier 1 is done |
-| 3 — after the grade | E5-E7 in full, E10, E11, the full reproducibility package, rewriting as a 6-page paper | January |
+| 1 — needed for the grade | E0, E1, E3, E8, E9 of 09c (baselines, Table II, H1, H2, H3), the statistics standard (§6), the report (09f) | before the report deadline, as in the roadmap |
+| 2 — cheap, high value | E13 reference policy (a few hours), E12 on 2 configs, E4 shaping, measured memory and µs/step | only if Tier 1 is done |
+| 3 — after the grade | E2, E5-E7 in full, E10, E11, the full reproducibility package, rewriting as a 6-page paper | January |
 
 **Do not** let Tier 2 eat the report time. A rigorous Tier 1 already beats the original paper.
 
@@ -170,9 +170,9 @@ Talk to Mme Ben Smida before submitting anything: a course project published out
 ## 11. Self-check
 
 1. In one sentence each, what do C1 and C2 add that the original paper does not have?
-2. Why must the E9 reference policy be evaluated in the real environment and not only on the grid model?
+2. Why must the E13 reference policy be evaluated in the real environment and not only on the grid model?
 3. Why are hours of training time a bad metric for comparing algorithms, and what replaces them?
-4. What result of E8 would show that the paper's tuning conclusions are fragile?
+4. What result of E12 would show that the paper's tuning conclusions are fragile?
 5. Write the correct Q-learning update that Eq. (1) of the original should have been.
 
 ## Answers

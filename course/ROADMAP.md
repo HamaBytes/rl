@@ -9,7 +9,7 @@ flowchart LR
     C --> D["24-26 Dec<br/>report"]
     D --> E["27 Dec<br/>margin"]
     E --> F["28 Dec<br/>submit"]
-    F --> G["then Parts 3, 4, 5"]
+    F --> G["then Parts 3, 4, 5, 6"]
 ```
 
 ## Phase 1: the project
@@ -20,7 +20,7 @@ Already further than this? Skip to your stage. The results folder contains one t
 |---|---|---|---|
 | Thu 17 | concepts in the new order: one situation, then states, then values | [01](1-foundations/01-bandits.md), [02](1-foundations/02-states-markov-mdp.md), [03](1-foundations/03-values-bellman.md) | you answer their exercises without looking |
 | Fri 18 | TD and Q-learning; then grid, agent, training loop, CSV | [05](1-foundations/05-td-prediction.md), [06](1-foundations/06-sarsa-q-learning.md), [08](2-mountaincar-paper/08-discretization-tile-coding.md) §1-3 | the tests pass; 5,000 episodes leave −200 |
-| Sat 19 | write your choices (decay, score, budget, seeds) and hypotheses in `notes.md`; greedy evaluator, runner over seeds | [07](1-foundations/07-evaluation.md), [09b](2-mountaincar-paper/09b-theory-for-the-project.md) §1-4 | one command = one configuration, 10 seeds |
+| Sat 19 | write your choices (decay, score, budget, seeds) and hypotheses in `notes.md`; greedy evaluator, runner over seeds | [07](1-foundations/07-evaluation.md), [09b](2-mountaincar-paper/09b-theory-for-the-project.md) §1-4, [09k](2-mountaincar-paper/09k-schedule.md) ("decay") | one command = one configuration, 10 seeds |
 | Sat 19, night | **start E1**: 5 configurations × 10 seeds | [09c](2-mountaincar-paper/09c-architecture-roadmap-evaluation.md) §4-7 | at most about 9 h on one process, about 3 h on three (speed measured on 17 Dec) |
 | Sun 20 - Mon 21 | curves A, B, C; comparison with the paper; H1 (bins) runs at night | [09j](2-mountaincar-paper/09j-reading-curves-convergence.md) | one table and three figures |
 | Tue 22 | H2 (α, ε) and H3 (γ): runs and figures | [09c](2-mountaincar-paper/09c-architecture-roadmap-evaluation.md) §5-6 | all the runs finished |
@@ -50,6 +50,7 @@ Already further than this? Skip to your stage. The results folder contains one t
 | 4 | [0c](0-prerequisites/0c-maths-for-neural-networks.md), 10 to 13 | the practicals of each chapter | 1 to 2 weeks each |
 | 5 | [14](3-beyond-tables/14-sim-to-real.md) | project D: balancing robot | several months |
 | 6 | [09i](2-mountaincar-paper/09i-next-level-paper.md) | a stronger version of the paper | if you want to publish |
+| 7 | [23](6-crossover-and-startups/23-the-new-engineering-world.md), [24](6-crossover-and-startups/24-from-idea-to-startup.md), [25](6-crossover-and-startups/25-idea-bank.md) | the 12-week plan of 25; it can run beside the projects | 12 weeks |
 
 Hardware comes before deep learning on purpose: your embedded skills already support it, and it uses only tables.
 

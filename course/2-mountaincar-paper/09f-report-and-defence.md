@@ -12,7 +12,7 @@ The assignment requires these sections in this order. The right-hand column says
 | **Introduction** | problem, context, motivation, objectives | 09b §1 (why MountainCar is hard); your objective: a rigorous reproduction + 2 measured improvements |
 | **État de l'art** | analysis of the paper + related work | 09a §3 (12 documented problems, cite page/section), 09e §1-3 |
 | **Description de l'environnement** | variables, ranges, actions, reward, termination | 09b §1, Gymnasium docs; correct the paper's start position |
-| **Méthodologie** | approach and justification | 09b §3-8, 09d §1; every paper gap and your choice (notes.md table) |
+| **Méthodologie** | approach and justification | 09b §3-8, 09d §1, 09k §9 (a French paragraph on the α and ε schedule); every paper gap and your choice (notes.md table) |
 | **Implémentation** | tools, libraries, architecture, technical choices | 09c part I (shared agent, swappable representation and shaping), versions from `uv.lock` |
 | **Expérimentations** | protocol, hyperparameters, evaluation strategy | 09c §4-8: budget, seeds, evaluation seeds, metrics, hypotheses written before running |
 | **Résultats et discussion** | results, interpretation, comparison, critical discussion | your CSVs → figures (09c §9), read with 09j; for each hypothesis: accepted/rejected, why, link to theory |
@@ -24,7 +24,7 @@ Rule from the assignment: numbers and screenshots alone are not enough. Every fi
 ## 2. Discussion points that make the report strong
 
 1. **Reproducibility of the paper.** You could not reproduce Table II exactly because "decay", the episode count, the score definition and seeds are missing. Show your numbers next to theirs with your definition stated.
-2. **Budget effect (H0).** If α = 0.05 beats 0.008 at 50k but not at 200k, the paper's ranking depends on an unreported budget.
+2. **Budget effect (optional check E2 of 09c).** If α = 0.05 beats 0.008 at 50k but not at 200k, the paper's ranking depends on an unreported budget.
 3. **Why ε barely matters (optimistic initialization).** 06 §6 and 09b §6.
 4. **Why γ = 0.55 fails.** Effective horizon ≈ 2 steps; Q ≈ −2.22 everywhere far from the goal (02 §6).
 5. **Aliasing and the bins sweet spot (H1).** Compare with what coursework repos report (09e §2), as context only.
@@ -45,7 +45,7 @@ Practise answering each in under one minute, without notes.
 | How does your discretization work? Edge case? | 08 §2, 09b §4 |
 | Is your agent guaranteed to converge? | 06b §3, 09 §3, 09b §8 |
 | Why did you choose 12 bins? Is it optimal? | H1 results |
-| What exactly is "decay" in your code? Why? | your notes.md choice, 06b §3, 09b §8 |
+| What exactly is "decay" in your code? Why? | your notes.md choice, 09k, 06b §3, 09b §8 |
 | Why potential-based shaping and not a simple bonus? | 09d §1.2-1.3 |
 | Derive your potential | 09d §1.4 |
 | Is tile coding still tabular Q-learning? | 08 §4, 09b §5 |
@@ -54,7 +54,7 @@ Practise answering each in under one minute, without notes.
 | What would you do next? | 09g |
 | Which parts did you write yourself? | All the code: be ready to explain any line |
 
-Self-checks with answers: end of 02, 05, 06, 06b, 07, 08, 09, 09b §10, 09d §5, 09j §9.
+Self-checks with answers: end of 02, 05, 06, 06b, 07, 08, 09, 09a §9, 09b §10, 09c §10, 09d §5, 09j §9, 09k §8.
 
 ## 4. Before you submit
 

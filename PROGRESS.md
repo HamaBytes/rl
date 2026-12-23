@@ -30,7 +30,7 @@ Confirmed:
 
 - Long-term goal of the course: RL for IoT and embedded systems, robotics and cybersecurity. Part 5 (chapter 21 cybersecurity, chapter 22 own projects and work method) was written on 17 Dec 2026, to read after the report. Section 5 of chapter 22 is usable now.
 - New course numbers in part 1: the old-to-new table is in `course/README.md`. The previous pages are in `archive/course/2026-12-17-before-reorder/`.
-- Hypothesis names: H1 = bins, H2 = alpha/epsilon, H3 = gamma (professor's rule). Course pages 09, 09c and 09j still use the older names (H0 = budget, H1 = bins, H2 = gamma).
+- Hypothesis names: H1 = bins, H2 = alpha/epsilon, H3 = gamma (professor's rule). Course pages now use these names too (fixed 23 Dec; the old budget hypothesis H0 became the optional check E2 of 09c).
 - Shaping, tile coding and SARSA come only after H1, H2 and H3.
 - Every run writes its config, seed and git hash into its CSV. At most 2-3 processes.
 
@@ -44,7 +44,7 @@ Proposed in course page 09c, to confirm at the step that needs them:
 | Budget | 50,000 episodes per run | 3 |
 | Meaning of "decay" | rate(e) = max(floor, min(1, 1 - log10(e / decay))), e = episode from 1, for alpha and epsilon; floors = the paper's alpha and epsilon | 0b |
 | Scores for each run | four: final greedy (mean of the last 5 evaluations), best evaluation, training mean of the last 10%, best mean over 100 consecutive training episodes (the last two come from the training CSV) | 1 |
-| New runs | Table II: 50. H1 (6, 9, 18, 24 bins): 40. H2 (alpha 0.002, 0.02; epsilon 0, 0.05): 40. H3 (gamma 0.8, 0.9, 1.0): 30. The other values are reused from Table II | 3 to 6 |
+| New runs | Table II: 50. H1 (6, 8, 18, 24 bins; 9 replaced by 8, see ROADMAP-IMPLEMENTATION trap 7): 40. H2 (alpha 0.002, 0.02; epsilon 0, 0.05): 40. H3 (gamma 0.8, 0.9, 1.0): 30. The other values are reused from Table II | 3 to 6 |
 
 ## Facts
 
@@ -56,6 +56,7 @@ Proposed in course page 09c, to confirm at the step that needs them:
 
 - FOUND (17 Dec): a public MountainCar agent from 1 Nov 2018 (github.com/IsaacPatole/Mountaincar-v0-using-Q-learning) has exactly the paper's knobs: `buckets=(12, 12)`, `min_lr`, `min_epsilon`, `discount`, `decay`. Its formula is the one proposed above. GUESS: the paper used this code or a similar one. No proof that the authors used it.
 - Consequence of the formula: alpha and epsilon reach their floor at about episode 980 (decay 100) or 98 (decay 10). After that, the two rows of Table II are the same algorithm.
+- CHECKED (23 Dec): the 2018 repo now lives at github.com/init-22/Mountaincar-v0-using-Q-learning (the IsaacPatole link opens it). `get_learning_rate` and `get_epsilon` both compute max(floor, min(1, 1 - log10((t + 1) / decay))), t from 0, called once per episode. Its defaults: decay 25, floors 0.1, discount 1.0, 10,000 episodes. Course page 09k explains the formula.
 - PILOT (17 Dec, `archive/course-code/mountaincar_pilot.c`, own C simulator, 10 seeds, 12 x 12 grid, decay formula above). Not for the report: those numbers must come from the user's own CSV files.
 
 | Configuration | Final greedy, 50,000 ep. | Final greedy, 500,000 ep. | Training mean, 500,000 ep. | Paper, end of the curve (my reading) | Paper, Table II |

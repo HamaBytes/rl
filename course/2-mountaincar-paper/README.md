@@ -22,6 +22,7 @@ flowchart LR
 | 2 | [09 — Project guide](09-mountaincar-project.md) | list the missions and hypotheses |
 | 3 | [09a — Paper analysis](09a-paper-analysis-and-strategy.md) | criticise the paper with facts |
 | 4 | [09b — Theory](09b-theory-for-the-project.md) | defend each formula |
+| 4b | [09k — The schedule](09k-schedule.md) | write `schedule` and explain "decay" |
 | 5 | [09c — Architecture and evaluation plan](09c-architecture-roadmap-evaluation.md) | build and test in the right order |
 | 6 | **[09j — Read curves, reward and convergence](09j-reading-curves-convergence.md)** | write the analysis of the report |
 | 7 | [09d — Reward shaping](09d-reward-shaping.md) | build improvement A |

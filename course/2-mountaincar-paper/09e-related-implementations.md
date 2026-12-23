@@ -33,7 +33,7 @@ These appeared in a GitHub search for tabular Q-learning, tile coding and reward
 
 **What this tells you:**
 
-1. Reaching about −110 with a tabular grid is possible, but the repos that report it use finer grids (40 × 40), larger α (0.1) and around 100k+ episodes. That supports your budget hypothesis H0 and the bins hypothesis H1.
+1. Reaching about −110 with a tabular grid is possible, but the repos that report it use finer grids (40 × 40), larger α (0.1) and around 100k+ episodes. That supports the budget check (E2 of 09c) and the bins hypothesis H1.
 2. Almost none report several **training seeds** with confidence intervals. That is the gap your protocol fills.
 3. Most "shaping" bonuses found (velocity bonus) are **not potential-based**. Your energy potential with the Ng et al. guarantee is a real methodological difference you can defend.
 

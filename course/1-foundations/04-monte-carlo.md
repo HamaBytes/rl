@@ -87,6 +87,8 @@ Success of the greedy policy over 1,000 test episodes, 5 training seeds (mean ±
 
 **Read it:** MC learns less and its seeds disagree much more. Two causes: each return carries the randomness of a whole episode, and the 1/N average keeps returns from old, bad policies.
 
+**The ε schedule matters.** These runs multiply ε by 0.9995 per episode. After 2,000 episodes ε is still 0.37. With × 0.999 or faster, Monte Carlo without slip reaches 100% on the same five seeds (checked on 23 Dec 2026).
+
 This compares these two implementations with these settings. It is not a law: with another step size, MC can do better.
 
 ## 6. Strengths and limits

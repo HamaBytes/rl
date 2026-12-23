@@ -194,4 +194,4 @@ flowchart LR
 
 **Sources:** [Dunlosky et al., 2013, *Improving Students' Learning With Effective Learning Techniques*](https://www.psychologicalscience.org/journals/pspi/1529100612453266/) (checked through summaries, not read in full)
 
-**Back:** [course map](../README.md) · [roadmap](../ROADMAP.md)
+**Next:** [Part 6 — crossover and startups](../6-crossover-and-startups/README.md), to turn a project into a company. · **Back:** [course map](../README.md) · [roadmap](../ROADMAP.md)

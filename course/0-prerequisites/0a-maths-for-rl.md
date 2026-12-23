@@ -90,7 +90,7 @@ S = (1 − γ^T) / (1 − γ)          and for an endless sum:  S = 1 / (1 − �
 
 **Example.** γ = 0.5 and T = 3. Directly: 1 + 0.5 + 0.25 = 1.75. Formula: (1 − 0.125)/(0.5) = **1.75**. Same.
 
-**Where you use it.** In MountainCar every step costs −1. An agent that never arrives has the value −1/(1 − 0.99) = **−100**. Every Q-value lives between −100 and 0.
+**Where you use it.** In MountainCar every step costs −1. An agent that never arrives has the value −1/(1 − 0.99) = **−100**. So with γ = 0.99 every Q-value lives between −100 and 0. With γ = 1 there is no such floor: the sum never stops growing.
 
 ## 5. Probability and expected value
 
@@ -176,6 +176,7 @@ Electronics already uses this line: it is the **first-order low-pass filter** th
 - **exp(x)** = e^x with e ≈ 2.718. It is always positive and grows very fast.
 - **ln** (or log) undoes it: ln(exp(x)) = x. It answers "which power do I need?".
 - Useful property: ln(a × b) = ln a + ln b. Products become sums.
+- **log₁₀** answers "which power of **10**?": log₁₀(1,000) = 3, log₁₀(1) = 0, log₁₀(0.1) = −1. Each step of 1 is a factor of 10. The schedule of [09k](../2-mountaincar-paper/09k-schedule.md) uses it.
 
 **Example: half-life of an error.** With α = 0.008, each update keeps 99.2% of the error. How many updates until half remains? You need 0.992ⁿ = 0.5, so n = ln 0.5 / ln 0.992 ≈ **86**. This explains why the paper's agent learns slowly. (Page 09b uses the shortcut 0.693/α, which gives 87.)
 

@@ -50,7 +50,9 @@ One episode is noisy. Average the last 100: this is a **moving average**.
 | 3 | fast rise | many starts now succeed |
 | 4 | noisy plateau | constant α, ε > 0 and mixed cells keep it moving |
 
-**Trap.** −200 means "not arrived", not "exactly 200 steps of work". The mean of −200 and −120 is −160, but no episode scored −160. Always show the **success rate** next to the mean.
+**Trap 1.** −200 usually means "not arrived", but not always: a car that reaches the flag exactly at step 200 also scores −200 (6 episodes of your 5,000-episode CSV do). Count successes with `terminated`, never from the return.
+
+**Trap 2.** The mean of −200 and −120 is −160, but no episode scored −160. Always show the **success rate** next to the mean.
 
 ## 3. Curve B: read the slope
 

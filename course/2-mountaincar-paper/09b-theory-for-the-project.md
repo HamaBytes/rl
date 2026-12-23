@@ -42,7 +42,7 @@ Q = −(1 − γ^T) / (1 − γ)          T = steps to the flag
 |---|---|---|---|---|---|
 | Q at γ = 0.99 | −1.0 | −39.5 | −63.4 | −77.9 | −100 |
 
-**Rule 3.** All values stay in [−100, 0]. Assert it in your code.
+**Rule 3.** With γ = 0.99, all values stay in [−100, 0]; in general in [−1/(1 − γ), 0]. Assert it in your code. With γ = 1 there is no lower bound: H3 tests γ = 1.0, so skip the assert there.
 
 **Why "never" is −100 and not −86.6:** you bootstrap on `truncated`, so the agent learns the value of a task without a time limit.
 
@@ -59,7 +59,7 @@ Q(s,a) ← Q(s,a) + α·[ r + γ·max Q(s',·) − Q(s,a) ]          (future = 0
 - α = 0.008: ln 2 / 0.008 ≈ **87** updates of the same cell
 - α = 0.05: ≈ **14** updates
 
-**Rule 4.** A small α needs a large budget. That is hypothesis H0. → [06](../1-foundations/06-sarsa-q-learning.md)
+**Rule 4.** A small α needs a large budget. So state the budget with every result, and compare α values (H2) at the same budget. → [06](../1-foundations/06-sarsa-q-learning.md)
 
 ## 4. The grid
 
@@ -108,6 +108,7 @@ Show three facts instead: the greedy curve is flat, the seeds agree, and the thr
 | Meaning of "decay" | Formula | Valid step sizes? |
 |---|---|---|
 | none | α constant | no |
+| per episode e, log ([09k](09k-schedule.md), most likely) | max(floor, min(1, 1 − log₁₀(e/d))) | no: it ends on a constant floor |
 | per episode k | α₀·d/(d + k) | not guaranteed: cells visited late get tiny steps |
 | per visit n | 1/(1 + n)^ω | yes for ½ < ω ≤ 1; prefer ω < 1, faster in theory |
 
@@ -132,7 +133,7 @@ Show three facts instead: the greedy curve is flat, the seeds agree, and the thr
 1. The worst case is −1 forever: −1/(1 − 0.99) = −100.
 2. After the flag nothing follows. After a time-out the car still has a future.
 3. Zeros are above every true value, so untried actions look best.
-4. Horizon of about 2 steps: all states more than 10 steps away have the value −2.22.
+4. Horizon of about 2 steps: all states more than 10 steps away have values within 0.01 of −2.22, so near and far look the same.
 5. No. The value is a sum over several tables: linear function approximation.
 6. The optimal policy of r' is the optimal policy of r. Only learning speed changes.
 7. You cannot separate the method from luck.

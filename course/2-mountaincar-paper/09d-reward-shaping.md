@@ -95,7 +95,7 @@ State (−0.5, 0.02): the car moves right. γ = 0.99, c = 10, and Φ(s) = −9.5
 
 **Read it:** the action that adds energy gets the best reward. The original reward is −1 for all three.
 
-**Why are all three positive?** Part of each term is (γ − 1)·Φ(s') ≈ +0.094. It comes from γ < 1 and Φ < 0. It is part of the safe form: do not "repair" it.
+**Why are all three positive?** Part of each term is (γ − 1)·Φ(s') ≈ +0.095. It comes from γ < 1 and Φ < 0. It is part of the safe form: do not "repair" it.
 
 ## 3. Build it yourself
 

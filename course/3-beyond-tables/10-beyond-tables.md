@@ -97,10 +97,12 @@ Linear SARSA on CartPole, 1,000 episodes, 15 features (a constant, the 4 scaled 
 | Seed | First 100 episodes | Last 100 episodes |
 |---|---|---|
 | 0 | 19 steps | 55 |
-| 1 | 23 | 99 |
+| 1 | 23 | 68 |
 | 2 | 19 | 48 |
 
-**Read it:** it learns, but it stays far from the maximum of 500. These features, with this budget, are not enough.
+Measured again on 23 Dec 2026 with gymnasium 1.4.0. Over 10 seeds (0 to 9), the last 100 episodes average **78 steps**, from 48 to 151 depending on the seed.
+
+**Read it:** it learns, but it stays far from the maximum of 500. These features, with this budget, are not enough. The spread between seeds is large, so three seeds alone would give a poor picture ([07](../1-foundations/07-evaluation.md), section 4).
 
 ## 6. Build it yourself
 

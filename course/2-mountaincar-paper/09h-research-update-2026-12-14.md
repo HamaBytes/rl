@@ -34,9 +34,9 @@ Source: an r/reinforcementlearning thread (Apr 2024, "Reward function for Mounta
 |---|---|---|---|
 | 1 | ε "decayed" with a function whose result was never assigned, so ε stayed constant | Log ε every episode (your CSV already has an `epsilon` column) and assert it changes when decay < 1 | 06 §8, 09c §3 |
 | 2 | Target used the wrong next-state value instead of max over actions of Q(s′, ·) | Hand-check one update on a 2-state toy table | 06 §5 |
-| 3 | γ too low (0.95 called "very low"): a solved run needs about 100 steps, so the flag's value fades | Your H2 (γ = 0.55) is the extreme case; compute γ^100 for 0.95 and 0.99 in the report | 02 §6, 09b §2 |
+| 3 | γ too low (0.95 called "very low"): a solved run needs about 100 steps, so the flag's value fades | Your H3 (γ) has γ = 0.55 as its extreme case; compute γ^100 for 0.95 and 0.99 in the report | 02 §6, 09b §2 |
 | 4 | Q initialised far above the real return scale, so the agent kept exploring forever | You use zero init on purpose (optimistic but bounded): explain it, and run the pessimistic ablation (start at −100) of 09b §6 | 06 §6, 09b §6 |
-| 5 | Too few episodes: about 20,000 episodes to reach the flag "pretty consistently", still not "solved" | Matches your 5k / 20k runs and hypothesis H0 (budget) | 09, 09c E2 |
+| 5 | Too few episodes: about 20,000 episodes to reach the flag "pretty consistently", still not "solved" | Matches your 5k / 20k runs and the budget check (09c, E2) | 09, 09c E2 |
 
 Forum data point worth quoting carefully: a commenter says a solved agent scores between about −80 and −100 per episode. Treat it as an order of magnitude for the best achievable score, not as a measured optimum.
 

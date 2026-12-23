@@ -144,7 +144,7 @@ The engine (0.001) is weaker than gravity on the slope (up to 0.0025). Measured 
 | Controller | Result |
 |---|---|
 | always push right | never passes $x = -0.267$, even after 1,000 steps |
-| push in the direction of motion | reaches the flag in 124 steps |
+| push in the direction of motion, and right when $v = 0$ | reaches the flag in 124 steps (167 if it pushes left at $v = 0$) |
 
 ![Trajectories of the two controllers in the position-velocity plane](../assets/01-phase-plane.png)
 

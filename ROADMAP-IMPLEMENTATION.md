@@ -46,7 +46,7 @@
 | Day | Lessons (min) | Build step | Done when |
 |---|---|---|---|
 | **Fri 18** | 08 (30), 01 (20), 05 (30), 06 §2-6 (45) | `test_agent.py` first (plain `assert`; pytest is not installed), then `agent.py`: `discretize(obs, n_bins) -> (i, j)`, `epsilon_greedy(Q, s, eps, rng) -> a`, `q_update(Q, s, a, r, s2, terminated, alpha, gamma)`. Ask the professor for the exact deadline | tests pass: corners (0,0) and (11,11); (−0.5, 0.02) → (4,7); zeros → each action about 1/3 of 10,000 draws; Q −20, r −1, max −15, α 0.1, γ 0.99 → −19.585; Q −10, r −1, terminated, α 0.5 → −5.5 |
-| **Sat 19** (meeting 10:00, about 3 h left) | 06 §7-8 (15), 00 (10), 06b (15), 09b (25) | `schedule(ep, decay, floor) -> rate`, rate = max(floor, min(1, 1 − log10(ep/decay))), for α and ε. `train(cfg, seed) -> (Q, visits, rows)`. Write your choices in `notes.md`: decay, score, budget, seeds | `schedule(300, 100, 0.008)` = 0.523 and `schedule(982, 100, 0.008)` = 0.008; two runs with one seed: `cmp` prints nothing; 5,000 episodes end clearly above −200 |
+| **Sat 19** (meeting 10:00, about 3 h left) | 06 §7-8 (15), 00 (10), 06b (15), 09b (25), 09k (20) | `schedule(ep, decay, floor) -> rate`, rate = max(floor, min(1, 1 − log10(ep/decay))), for α and ε. `train(cfg, seed) -> (Q, visits, rows)`. Write your choices in `notes.md`: decay, score, budget, seeds | `schedule(300, 100, 0.008)` = 0.523 and `schedule(982, 100, 0.008)` = 0.008; two runs with one seed: `cmp` prints nothing; 5,000 episodes end clearly above −200 |
 | **Sun 20** | 07 §1-4 (45), 09c (30), 09 (15) | `evaluate(policy, start_seeds) -> (mean_return, success_rate)` with its own env and rng. `run_all(configs, seeds, workers)`: skips finished runs; saves Q and visits. **Write H1-H3 with date and rejection rule, commit** | random → −200, 0%; "push with the motion" → −119.5, 100% on seeds 10,000-10,099; training CSV identical with evaluation on or off; smoke test S1. **Night: E1** |
 | **Mon 21** | 09j §1-4 (35), 09a §3 (15) | `moving_average(x, w)`, `converged(evals) -> bool`, one script from CSV to figures; Table II beside the paper | 50 training and 50 evaluation CSVs; window 3 on −200, −200, −170, −160 → −190, −176.7; last point of curve B = sum of the rewards; 3 figures saved; S2. **Night: H1, H2, H3** |
 | **Tue 22** | 07 §5-6 (30), 09c §6 (10) | `bootstrap_ci(scores) -> (low, high)`, `permutation_p(a, b) -> p`, `holm(pvals) -> list`. Then H1: compare each N with 12 only (4 tests) | example of 07 §5: interval of A about [−133, −128], p about 0.02; Holm on 0.01, 0.03, 0.04 keeps the first only; H1 figure and verdict in `notes.md`. Spare night for reruns |
@@ -88,6 +88,8 @@ The other values come from E1. Before each launch: commit, plug in, disable slee
 4. The header says that the default run has 500 episodes (l. 3); the default is 5,000 (l. 119).
 
 **Notes and course**
+
+*Course audit, 23 Dec: points 5, 7, 8, 9, 10, 11 and 12 are now fixed in the course pages (07, 09, 09b, 09c, 09j). The bugs of points 1 to 4 are in your code: you fix them.*
 
 5. −200 does not always mean failure: 6 episodes of your CSV reach the flag exactly at step 200 (run today). Count successes with `terminated`.
 6. `notes.md` l. 46 reads Fig. 3-7 as −135 to −185; `PROGRESS.md` l. 54 reads about −195 for γ = 0.55. Check the PDF before you quote.

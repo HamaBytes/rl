@@ -44,6 +44,9 @@ flowchart TD
 |---|---|
 | the car reaches the flag | `terminated` |
 | 200 steps pass without the flag | `truncated` |
+| the flag is reached exactly at step 200 | **both** are `True`: it is a success |
+
+The last row comes from the `TimeLimit` wrapper: it sets `truncated` at step 200 without looking at `terminated` (gymnasium 1.4.0 source, checked on 23 Dec 2026). So count successes with `terminated`, never with "not truncated".
 
 **Why it matters.** The agent must treat the two cases differently ([05](05-td-prediction.md), section 4).
 

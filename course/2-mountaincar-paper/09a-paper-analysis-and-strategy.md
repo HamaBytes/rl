@@ -50,6 +50,8 @@
 
 **Clue for problem 2.** The same rounding scheme (position × 10, velocity × 100) appears in Strobel (2022), who credits a 2019 tutorial by G. Hayes. It gives 19 × 15 × 3 = 855 state-action pairs.
 
+**Clue for problem 1.** A public MountainCar code from 2018 uses the paper's exact knob names (`buckets=(12, 12)`, `decay`, `min_lr`, `min_epsilon`). There, "decay" is the episode where a log-shaped fall of α and ε starts. This is a GUESS about the paper, not proof. Formula and numbers: [09k](09k-schedule.md).
+
 ## 4. What is right in the paper
 
 - The table is tiny: 12 × 12 × 3 = 432 numbers.
@@ -102,5 +104,20 @@ flowchart TD
 - Full list: [09e](09e-related-implementations.md) and [09h](09h-research-update-2026-12-14.md)
 
 The paper's statements come from your reading of the PDF (8 and 13 Dec 2026). The PDF is not in this repository, so this rewrite did not check them again. Check page numbers before you quote.
+
+## 9. Check yourself
+
+1. The paper gives −108 for decay 100 and −109 for decay 10. Why can you not rank them?
+2. The paper describes two incompatible grids. How many cells has each one?
+3. Why is TD3 the wrong future work for MountainCar-v0?
+4. Write problem 9 (Table III) with rule 2: fact, consequence, your answer.
+
+<details><summary>Answers</summary>
+
+1. One run each, no spread given. A gap of 1 point can be pure noise.
+2. Rounding to 0.1 and 0.01 gives about 19 × 15 = 285 cells. N = 12 gives 12 × 12 = 144.
+3. TD3 needs continuous actions. MountainCar-v0 has 3 discrete actions.
+4. Example: "Table III compares Q-learning with SARSA in words only. The claim cannot be checked. We measure both with the same seeds and budget, or we do not repeat the claim."
+</details>
 
 **Next:** [09b — Theory for the project](09b-theory-for-the-project.md) · [project hub](README.md)

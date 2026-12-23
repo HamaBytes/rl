@@ -100,6 +100,8 @@ $\alpha = 0.1$ wins here. $\alpha = 0.8$ learns, then stays low: each random sli
 
 **Rule.** The best $\alpha$ depends on the training budget. Always state both together.
 
+**Knobs that move.** Many agents shrink $\alpha$ and $\varepsilon$ during training with a *schedule*: big at the start, small at the end. The MountainCar paper does it with its "decay" knob. Formula, worked numbers and traps: [09k](../2-mountaincar-paper/09k-schedule.md).
+
 ## 8. Build it yourself
 
 | # | Step | Question to answer before you write it |

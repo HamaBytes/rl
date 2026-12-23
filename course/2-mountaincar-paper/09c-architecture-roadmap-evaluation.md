@@ -55,7 +55,7 @@ flowchart LR
 | neighbours | two close states share most tiles |
 | telescoping | γ = 1: the shaping terms of an episode add up to Φ(end) − Φ(start) |
 | flag | `terminated`: shaping term = −Φ(s) |
-| value range | without shaping, all values in [−100, 0] |
+| value range | without shaping, all values in [−1/(1 − γ), 0]: [−100, 0] for γ = 0.99; no lower bound for γ = 1 |
 | tie-break | a row of zeros gives each action about 1/3 of the time |
 | reproducible | same config and seed → identical CSV |
 | evaluation is passive | weights are identical before and after |
@@ -65,16 +65,17 @@ flowchart LR
 ```mermaid
 flowchart LR
     S1["1 grid, agent,<br/>train, CSV"] --> S2["2 evaluator"] --> S3["3 runner<br/>E0, E1"] --> S4["4 analysis"]
-    S4 --> S5["5 shaping<br/>E4"]
-    S4 --> S6["6 tiles<br/>E5"]
-    S5 --> S7["7 E6, E2, E3"]
+    S4 --> H["5 hypotheses<br/>E3 (H1), E8 (H2), E9 (H3)"]
+    H --> S5["6 shaping<br/>E4"]
+    H --> S6["7 tiles<br/>E5"]
+    S5 --> S7["8 E6, E2, E7"]
     S6 --> S7
-    S7 --> S8["8 all figures"]
+    S7 --> S8["9 all figures"]
 ```
 
 **Rule 2.** Do not start a stage while a test of the previous one fails.
 
-**If time is short,** keep this order: E1, E4, E5, E3, E2, E6, E7.
+**If time is short,** keep this order: E1, E3, E8, E9, then E4, E5, E2, E6, E7. Shaping and tiles start only when H1, H2 and H3 have an answer.
 
 # Part III. Evaluation plan
 
@@ -89,7 +90,7 @@ flowchart LR
 | evaluation | every 1,000 episodes, 100 greedy episodes (10% extra) |
 | reward reported | original, −1 per step |
 
-**Compute.** Measured on 13 Dec: about 140 episodes/s per core, so about 6 min per run of 50,000 episodes. 50 runs take about 5 h on one core. Time one run on your machine first.
+**Compute.** Measured on 17 Dec (`PROGRESS.md`): 1,000 episodes of 200 steps in 12.4 s, about 80 episodes/s for one process. So at most about 10 min per run of 50,000 episodes, and at most about 9 h for 50 runs on one process (about 3 h on three). Time one run on your machine first.
 
 ## 5. Metrics
 
@@ -116,10 +117,12 @@ Overlapping intervals alone do not reject a difference ([07](../1-foundations/07
 
 | ID | Question | Configurations | Seeds | Runs |
 |---|---|---|---|---|
-| E0 | baselines | random; push in the direction of motion (−119.5 expected) | – | evaluation only |
+| E0 | baselines | random; push in the direction of motion (−119.5 expected if it pushes right at v = 0; −134.4 if it pushes left there) | – | evaluation only |
 | E1 | Table II | 5 configurations | 10 | 50 |
-| E2 | H0, budget | α = 0.008 and 0.05, 200,000 episodes | 3 | 6 long |
-| E3 | H1, bins | 6, 9, 12, 18, 24 | 10 | 50 |
+| E2 | budget check, optional (was H0) | α = 0.008 and 0.05, 200,000 episodes | 3 | 6 long |
+| E3 | H1, bins | 6, 8, 12, 18, 24 (not 9: an odd N mixes left and right in the middle velocity cell) | 10 | 40 (the N = 12 runs come from E1) |
+| E8 | H2, α and ε | α 0.002, 0.02; ε 0, 0.05; one knob at a time (0.008, 0.05, 0.01 and 0.1 come from E1) | 10 | 40 |
+| E9 | H3, γ | 0.8, 0.9, 1.0 (0.55 and 0.99 come from E1) | 10 | 30 |
 | E4 | H-A, shaping | 3 values of c | 10 | 30 |
 | E5a | fair tuning | 1, 4, 8 tilings × 3 α, and the grid × 3 α | 3 | 36 |
 | E5b | H-B, tiles | best α of each | 10 | 40 |
@@ -134,14 +137,15 @@ Overlapping intervals alone do not reject a difference ([07](../1-foundations/07
 
 | ID | Hypothesis | Rejected if |
 |---|---|---|
-| H0 | α = 0.05 leads at 50,000 episodes; the gap shrinks or reverses at 200,000 | the gap is as large at 200,000 |
-| H1 | the score peaks at some N\* | it improves up to 24, or no difference passes the test |
-| H2 | γ = 0.55 scores at least 15 points below γ = 0.99 at 50,000 episodes | the test fails, or the gap is smaller (a pilot on 17 Dec already showed that γ = 0.55 still reaches the flag at this budget: see `PROGRESS.md`) |
+| H1 | the score peaks at some N\* among 6, 8, 12, 18, 24 | it improves up to 24, or no difference passes the test |
+| H2-α | 0.008 beats both 0.002 (too slow) and 0.05 (too noisy) | one of the two differences fails the test of §6 |
+| H2-ε | the final score falls as ε rises from 0.01 to 0.1; ε = 0 is at most 5 points below 0.01, because zeros are optimistic ([09b](09b-theory-for-the-project.md), rule 7) | 0.1 is not below 0.01, or ε = 0 is more than 5 points below |
+| H3 | the score rises with γ up to 0.99; γ = 0.55 scores at least 15 points below 0.99; γ = 1.0 is not better than 0.99 | the test fails, or the gap is smaller |
 | H-A | shaping needs fewer episodes to the threshold, final score not worse | no c passes the test, or the final score drops |
 | H-B | 8 tilings need fewer episodes than the 12 × 12 grid | the test fails |
 | H-AB | shaping + tiles is the best of the four | another cell is as good |
 
-**Rule 5.** Write them in `notes.md`, with the date, before you run.
+**Rule 5.** Write them in `notes.md`, with the date, before you run. The rows above are proposals (OPINION): write your own. A pilot on 17 Dec (`PROGRESS.md`) already showed α = 0.05 below 0.008 (−147 against −137) and γ = 0.55 still reaching the flag. You saw these numbers, so say so in the report.
 
 ## 9. Figures
 
@@ -168,5 +172,20 @@ Overlapping intervals alone do not reject a difference ([07](../1-foundations/07
 ROS 2 support dates (endoflife.date, 17 Dec 2026): Humble until May 2027, Jazzy until May 2029, Lyrical until May 2031.
 
 Why tables stop here: 12 bins on 12 joint variables are 12¹² ≈ 8.9 × 10¹² cells. Continue with [10](../3-beyond-tables/10-beyond-tables.md) and [14](../3-beyond-tables/14-sim-to-real.md).
+
+## 10. Check yourself
+
+1. A run scores −109 at one evaluation, then −125 and −130. Has it reached the threshold?
+2. Corrected p = 0.01 and the gap is 3 points. Do you report an improvement?
+3. One seed of ten never reaches −110. What do you write?
+4. E1 is 5 configurations × 10 seeds × 50,000 episodes. How long at 80 episodes per second, on one process?
+
+<details><summary>Answers</summary>
+
+1. No. The score must stay at −110 or better for the next 2 evaluations (section 5).
+2. No. The difference is real but below the 5 points fixed before the runs (section 6).
+3. "Not reached" for that seed. You never drop it (rule 3).
+4. 2,500,000 / 80 = 31,250 s ≈ **8.7 hours**.
+</details>
 
 **Next:** [09d — Reward shaping](09d-reward-shaping.md) · [project hub](README.md)

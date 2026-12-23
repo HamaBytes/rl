@@ -84,6 +84,12 @@ x' = x + v'
 
 The hill has the height sin(3x). Its steepness follows cos(3x), so gravity does too.
 
+**Three more rules in the real code** (gymnasium 1.4.0, `mountain_car.py`, checked on 23 Dec 2026):
+
+1. v' is clipped to [−0.07, 0.07]: the car has a top speed.
+2. x' is clipped to [−1.2, 0.6].
+3. If the car hits the left wall (x' = −1.2) while moving left, its velocity becomes 0. The wall absorbs the energy.
+
 | Place | x | cos(3x) | Gravity per step | Who wins? |
 |---|---|---|---|---|
 | bottom of the valley | −0.524 | 0 | 0 | engine |

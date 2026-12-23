@@ -59,7 +59,7 @@ Tabular Q-learning converges to $Q^*$ with probability 1 if all three conditions
 
 $1/n$ is valid but can be very slow. Even-Dar & Mansour (2003) prove that its convergence time can grow exponentially with $1/(1-\gamma)$. With $1/n^\omega$ and $\omega$ between ½ and 1, the growth is only polynomial.
 
-**In practice** people use a constant $\alpha$. You lose the guarantee, not the usefulness. Show convergence with curves and several seeds ([07](07-evaluation.md)).
+**In practice** people use a constant $\alpha$, or a schedule that ends on a constant floor, like the MountainCar paper ([09k](../2-mountaincar-paper/09k-schedule.md), section 5, checks each schedule against condition 2). You lose the guarantee, not the usefulness. Show convergence with curves and several seeds ([07](07-evaluation.md)).
 
 ## 4. Results on slippery FrozenLake
 

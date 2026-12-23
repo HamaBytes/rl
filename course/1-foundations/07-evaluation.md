@@ -92,9 +92,9 @@ With n = 1,000: **±1.4 points**.
 | A | −128 −131 −125 −140 −127 −133 −129 −126 −135 −130 | −130.4 | [−133.2, −127.9] |
 | B | −121 −126 −119 −138 −120 −124 −123 −118 −129 −122 | −124.0 | [−127.8, −121.0] |
 
-Permutation test of A against B: **p = 0.020**. Your build should agree to about ±0.003, because the shuffles are random.
+Permutation test of A against B: **p = 0.017**. This is the exact value, computed over all 184,756 ways to split the 20 scores into two groups of 10. With 10,000 random shuffles your build should give between about 0.015 and 0.019.
 
-**Read it:** the gap is 6.4 points and p ≈ 0.02. Luck alone would give such a gap about 2% of the time.
+**Read it:** the gap is 6.4 points and p ≈ 0.017. Luck alone would give such a gap about 1.7% of the time.
 
 ```mermaid
 flowchart TD
@@ -128,10 +128,10 @@ flowchart TD
 | Item | Meaning |
 |---|---|
 | return | −(number of steps). Return and length are the **same** metric |
-| success | share of test episodes with `terminated` before step 200 |
+| success | share of test episodes that end with `terminated`, including a flag reached exactly at step 200 |
 | "solved" | mean return ≥ −110 over 100 consecutive episodes (Gym leaderboard) |
 | random policy | −200 |
-| push in the direction of motion | **−119.5** over 100 test starts |
+| push in the direction of motion | **−119.5** over 100 test starts, if it pushes right when v = 0 (pushing left there: −134.4) |
 
 **Read the last line:** a one-line rule without learning already gets −119.5. A learned policy that scores −130 is worse than that rule. Put both baselines in your table.
 
