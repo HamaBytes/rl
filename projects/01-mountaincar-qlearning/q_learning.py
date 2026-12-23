@@ -98,6 +98,9 @@ def evaluate(Q: np.ndarray, n_bins: tuple[int, int], start_seeds) -> tuple[float
         successes += int(terminated)
     env.close()
     return float(np.mean(returns)), successes / len(start_seeds)
+def schedule(ep: int, decay: float, floor: float) -> float:
+
+
 if __name__ == "__main__":
     # Checks
     assert discretize(np.array([-1.2, -0.07])) == (0, 0)
